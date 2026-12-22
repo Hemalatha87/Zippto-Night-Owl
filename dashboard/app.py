@@ -1,11 +1,4 @@
-"""Zippto Night Owl — Interactive Streamlit Analytics Dashboard.
-
-Theme: Premium Night-Tech Analytics (reports/design_system.md)
-Data:  Strictly read-only from verified Phase 2 & Phase 3 outputs in data/processed/.
-
-Run locally:
-    .venv\\Scripts\\streamlit.exe run dashboard\\app.py
-"""
+"""Night Owl Analytics — Zippto profitability command center."""
 
 from __future__ import annotations
 
@@ -32,24 +25,39 @@ from components.data_loader import (
     NIGHT_STORE_COST_INR,
     compute_fixed_cost_for_filter,
     filter_orders,
-    kpi_card_html,
     load_json_artifacts,
     load_orders_enriched,
     load_store_night_spine,
 )
+from components.ui import (
+    brand_header,
+    insight_panel,
+    kpi_card,
+    section_heading,
+    status_strip,
+)
 
 CSS_PATH = Path("dashboard/assets/styles.css")
 
+SECTIONS = [
+    ("Executive Overview", ":material/dashboard:", "Executive Overview"),
+    ("Night vs Day", ":material/compare_arrows:", "Night vs Day Performance"),
+    ("City Performance", ":material/location_city:", "City Performance"),
+    ("Unit Economics", ":material/monitoring:", "Unit Economics"),
+    ("Experiment", ":material/science:", "Free Delivery Experiment"),
+    ("Methodology", ":material/fact_check:", "Data Quality & Methodology"),
+]
 
-def _fmt_inr(val: float, compact: bool = False) -> str:
-    sign = "−" if val < 0 else ""
-    av = abs(val)
+
+def _fmt_inr(value: float, compact: bool = False) -> str:
+    sign = "−" if value < 0 else ""
+    amount = abs(value)
     if compact:
-        if av >= 1e7:
-            return f"{sign}₹{av / 1e7:.2f} Cr"
-        if av >= 1e5:
-            return f"{sign}₹{av / 1e5:.2f} L"
-    return f"{sign}₹{av:,.2f}"
+        if amount >= 1e7:
+            return f"{sign}₹{amount / 1e7:.2f} Cr"
+        if amount >= 1e5:
+            return f"{sign}₹{amount / 1e5:.2f} L"
+    return f"{sign}₹{amount:,.2f}"
 
 
 @st.cache_data(show_spinner=False)
@@ -67,604 +75,601 @@ def cached_load_spine() -> pd.DataFrame:
     return load_store_night_spine()
 
 
-def main() -> None:
-    st.set_page_config(
-        page_title="Zippto Night Owl — Profitability & Experiment Analytics",
-        page_icon=":material/analytics:",
-        layout="wide",
-        initial_sidebar_state="expanded",
+def render_theme_css(theme: str) -> None:
+    css = CSS_PATH.read_text(encoding="utf-8") if CSS_PATH.exists() else ""
+    if theme == "light":
+        tokens = """
+        :root {
+          --canvas:#F3F5F7; --surface:#FFFFFF; --surface-strong:#FBFCFD;
+          --surface-muted:#EEF2F3; --ink:#1E2935; --ink-strong:#151F29;
+          --muted:#6C7785; --border:#DDE3E6; --border-strong:#C9D2D6;
+          --mint:#2E9C8F; --mint-strong:#20766D; --mint-soft:#E7F4F1;
+          --amber:#B88335; --amber-soft:#F6EEDC; --coral:#C65D68;
+          --coral-soft:#F9E8EA; --slate:#718091; --shadow:rgba(31,45,55,.10);
+          --header-bg:#FFFFFF;
+        }
+        """
+    else:
+        tokens = """
+        :root {
+          --canvas:#10141C; --surface:#1A202A; --surface-strong:#202733;
+          --surface-muted:#252D39; --ink:#F2F5F7; --ink-strong:#FFFFFF;
+          --muted:#A9B3BF; --border:#313B48; --border-strong:#414E5C;
+          --mint:#67C3B5; --mint-strong:#89D1C6; --mint-soft:#203A38;
+          --amber:#D1A45D; --amber-soft:#3B3426; --coral:#DD7D86;
+          --coral-soft:#402B30; --slate:#98A5B3; --shadow:rgba(0,0,0,.34);
+          --header-bg:#171C25;
+        }
+        """
+    st.html(f"<style>{css}\n{tokens}</style>")
+
+
+def toggle_theme() -> None:
+    st.session_state.theme_mode = "dark" if st.session_state.theme_mode == "light" else "light"
+    st.rerun()
+
+
+def render_header(theme: str) -> None:
+    left, right = st.columns([11, 1], vertical_alignment="center")
+    with left:
+        st.markdown(brand_header(theme), unsafe_allow_html=True)
+    with right:
+        icon = ":material/light_mode:" if theme == "dark" else ":material/dark_mode:"
+        tooltip = "Switch to light mode" if theme == "dark" else "Switch to dark mode"
+        st.button(
+            "",
+            icon=icon,
+            help=tooltip,
+            key="night_owl_theme_toggle",
+            on_click=toggle_theme,
+            width="stretch",
+        )
+
+
+def render_navigation() -> str:
+    options = [f"{icon} {label}" for label, icon, _ in SECTIONS]
+    active = st.segmented_control(
+        "Primary navigation",
+        options,
+        default=options[0],
+        key="night_owl_active_section",
+        label_visibility="collapsed",
+    )
+    if not active:
+        return "Executive Overview"
+    for option, (_, _, label) in zip(options, SECTIONS):
+        if option == active:
+            return label
+    return "Executive Overview"
+
+
+def render_filters(orders_all: pd.DataFrame) -> tuple[list[str], bool, tuple[int, int], tuple[date, date], list[str], list[str]]:
+    with st.expander("Filter command center", expanded=False, icon=":material/tune:"):
+        all_cities = sorted(orders_all["city"].unique().tolist())
+        cities = st.pills(
+            "Cities",
+            all_cities,
+            selection_mode="multi",
+            default=all_cities,
+            key="filter_cities",
+        )
+        if not cities:
+            cities = all_cities
+
+        row1 = st.columns([1.15, 1.7, 1.7, 1.15], vertical_alignment="bottom")
+        with row1[0]:
+            post_launch = st.toggle(
+                "Post-launch",
+                value=True,
+                key="filter_post_launch",
+            )
+        minimum_week = 9 if post_launch else 1
+        with row1[1]:
+            week_range = st.slider(
+                "Week range",
+                min_value=minimum_week,
+                max_value=16,
+                value=(minimum_week, 16),
+                key="filter_weeks",
+            )
+        date_min = date(2026, 9, 28) if post_launch else date(2026, 8, 3)
+        with row1[2]:
+            date_range = st.date_input(
+                "Date range",
+                value=(date_min, date(2026, 11, 22)),
+                min_value=date(2026, 8, 3),
+                max_value=date(2026, 11, 22),
+                key="filter_dates",
+            )
+            if not isinstance(date_range, tuple) or len(date_range) != 2:
+                date_range = (date_min, date(2026, 11, 22))
+        with row1[3]:
+            st.caption("W9 = 28 Sep launch")
+
+        row2 = st.columns(2, gap="medium")
+        with row2[0]:
+            order_window = st.pills(
+                "Order window",
+                ["night", "day"],
+                selection_mode="multi",
+                default=["night", "day"],
+                key="filter_order_window",
+            )
+            if not order_window:
+                order_window = ["night", "day"]
+        with row2[1]:
+            experiment_group = st.pills(
+                "Descriptive experiment filter",
+                ["free_delivery", "control"],
+                selection_mode="multi",
+                default=["free_delivery", "control"],
+                key="filter_experiment",
+            )
+            if not experiment_group:
+                experiment_group = ["free_delivery", "control"]
+
+    return cities, post_launch, week_range, date_range, order_window, experiment_group
+
+
+def executive_overview(
+    df: pd.DataFrame,
+    fixed_cost_filtered: float,
+    is_full_exp_group: bool,
+    sel_cities: list[str],
+    sel_weeks: tuple[int, int],
+    theme: str,
+) -> None:
+    st.markdown(
+        section_heading(
+            "Are late-night orders making or losing money?",
+            "Executive profitability view across the selected period and city set.",
+        ),
+        unsafe_allow_html=True,
     )
 
-    st.session_state.setdefault("theme_mode", "light")
+    total_orders = len(df)
+    night_df = df[df["is_night"]]
+    day_df = df[~df["is_night"]]
+    night_orders = len(night_df)
+    night_share = 100.0 * night_orders / total_orders if total_orders else 0.0
+    night_net_rev = float(night_df["net_revenue"].sum())
+    night_var_cm = float(night_df["variable_contribution"].sum())
+    night_fixed_alloc = fixed_cost_filtered if is_full_exp_group else float(night_df["allocated_night_store_cost"].sum())
+    night_full_cm = night_var_cm - night_fixed_alloc
+    night_cm_po = night_full_cm / night_orders if night_orders else 0.0
 
-    def toggle_theme() -> None:
-        st.session_state.theme_mode = (
-            "dark" if st.session_state.theme_mode == "light" else "light"
+    kpis = [
+        kpi_card("Delivered orders", f"{total_orders:,}", f"{len(sel_cities)} cities · W{sel_weeks[0]}–W{sel_weeks[1]}", "neutral"),
+        kpi_card("Night orders", f"{night_orders:,}", f"{night_share:.2f}% of selected volume", "amber"),
+        kpi_card("Night net revenue", _fmt_inr(night_net_rev, compact=True), f"{_fmt_inr(night_net_rev / night_orders if night_orders else 0)} / order", "neutral"),
+        kpi_card("Night contribution · loaded", _fmt_inr(night_full_cm, compact=True), f"Variable: {_fmt_inr(night_var_cm, compact=True)}", "coral" if night_full_cm < 0 else "mint"),
+        kpi_card("Night CM / order", _fmt_inr(night_cm_po), "Loss after fixed costs" if night_cm_po < 0 else "Profitable", "coral" if night_cm_po < 0 else "mint"),
+    ]
+    st.markdown(f'<div class="command-kpi-grid">{"".join(kpis)}</div>', unsafe_allow_html=True)
+
+    st.markdown(
+        insight_panel(
+            "Night operations are losing money after fixed-cost absorption",
+            "<strong>Positive variable contribution:</strong> ₹48.71 per night order before fixed costs. "
+            "<strong>Fully loaded result:</strong> −₹6.32 lakh, or −₹21.52 per night order. "
+            "The gap is primarily driven by ₹20.61 lakh of fixed night-store costs and the value-destructive blanket free-delivery experiment.",
+            tone="coral",
+            eyebrow="Executive verdict",
+        ),
+        unsafe_allow_html=True,
+    )
+
+    left, right = st.columns([1.15, 0.85], gap="medium")
+    with left:
+        n_cm = night_full_cm
+        d_cm = float(day_df["variable_contribution"].sum())
+        st.plotly_chart(
+            bar_comparison_chart(
+                ["Night · fully loaded", "Night · variable", "Day"],
+                [n_cm, night_var_cm, d_cm],
+                "Contribution margin comparison",
+                y_title="Contribution ₹",
+                colors=[CORAL if n_cm < 0 else MINT, AMBER, MINT],
+                text_fmt="₹{:,.0f}",
+                height=365,
+                theme=theme,
+            ),
+            use_container_width=True,
+            key="executive_contribution_comparison_v2",
         )
-        st.rerun()
+    with right:
+        st.plotly_chart(
+            bar_comparison_chart(
+                ["Night", "Day"],
+                [night_orders, len(day_df)],
+                "Delivered order volume",
+                y_title="Orders",
+                colors=[MINT, INDIGO],
+                text_fmt="{:,.0f}",
+                height=365,
+                theme=theme,
+            ),
+            use_container_width=True,
+            key="executive_order_volume_v2",
+        )
+
+
+def night_vs_day(df: pd.DataFrame, fixed_cost_filtered: float, is_full_exp_group: bool, theme: str) -> None:
+    st.markdown(
+        section_heading(
+            "Night vs day performance",
+            "Operational and financial comparison across the selected population.",
+        ),
+        unsafe_allow_html=True,
+    )
+    comp_rows = []
+    for day_night in ["night", "day"]:
+        sub = df[df["day_night"] == day_night]
+        if sub.empty:
+            continue
+        count = len(sub)
+        gmv = float(sub["gmv"].sum())
+        refund = float(sub["refund_amount"].sum())
+        net_rev = float(sub["net_revenue"].sum())
+        variable_cm = float(sub["variable_contribution"].sum())
+        fixed = fixed_cost_filtered if day_night == "night" and is_full_exp_group else (
+            float(sub["allocated_night_store_cost"].sum()) if day_night == "night" else 0.0
+        )
+        comp_rows.append({
+            "Window": day_night.title(),
+            "Orders": count,
+            "AOV (₹)": round(gmv / count, 2),
+            "On-time": round(100.0 * float(sub["is_on_time"].mean()), 2),
+            "Refund rate": round(100.0 * refund / gmv, 2) if gmv else 0.0,
+            "Revenue / order": round(net_rev / count, 2),
+            "Variable CM / order": round(variable_cm / count, 2),
+            "Loaded CM / order": round((variable_cm - fixed) / count, 2),
+        })
+    comp_df = pd.DataFrame(comp_rows)
+
+    night_share_pct = 100.0 * len(df[df["is_night"]]) / len(df) if len(df) else 0.0
+    st.markdown(
+        status_strip([
+            ("Night share", f"{night_share_pct:.1f}%", "mint"),
+            ("Night AOV", f"₹{comp_df.loc[comp_df['Window']=='Night','AOV (₹)'].iloc[0]:,.2f}" if "Night" in comp_df["Window"].values else "—", "neutral"),
+            ("Night on-time", f"{comp_df.loc[comp_df['Window']=='Night','On-time'].iloc[0]:.2f}%" if "Night" in comp_df["Window"].values else "—", "amber"),
+            ("Night loaded CM", f"{comp_df.loc[comp_df['Window']=='Night','Loaded CM / order'].iloc[0]:,.2f}" if "Night" in comp_df["Window"].values else "—", "coral"),
+        ]),
+        unsafe_allow_html=True,
+    )
+    st.dataframe(comp_df, use_container_width=True, hide_index=True)
+
+    c1, c2, c3 = st.columns(3, gap="medium")
+    if not comp_df.empty:
+        with c1:
+            st.plotly_chart(bar_comparison_chart(comp_df["Window"].tolist(), comp_df["AOV (₹)"].tolist(), "Average order value", y_title="₹", colors=[MINT, INDIGO], text_fmt="₹{:.2f}", height=300, theme=theme), use_container_width=True, key="night_day_aov_v2")
+        with c2:
+            st.plotly_chart(bar_comparison_chart(comp_df["Window"].tolist(), comp_df["On-time"].tolist(), "On-time delivery", y_title="%", colors=[MINT, AMBER], text_fmt="{:.2f}%", height=300, theme=theme), use_container_width=True, key="night_day_on_time_v2")
+        with c3:
+            st.plotly_chart(bar_comparison_chart(comp_df["Window"].tolist(), comp_df["Refund rate"].tolist(), "Refund rate", y_title="% of GMV", colors=[CORAL, INDIGO], text_fmt="{:.2f}%", height=300, theme=theme), use_container_width=True, key="night_day_refund_v2")
+
+    hourly = df.groupby("hour", as_index=False).agg(delivered_orders=("order_id", "count"), avg_contribution_margin=("contribution_margin", "mean")).sort_values("hour")
+    st.plotly_chart(hourly_trend_chart(hourly, theme=theme), use_container_width=True, key="night_day_hourly_v2")
+
+
+def city_performance(df: pd.DataFrame, spine_df: pd.DataFrame, sel_cities: list[str], sel_weeks: tuple[int, int], is_full_exp_group: bool, theme: str) -> None:
+    st.markdown(
+        section_heading("City performance", "Night economics ranked by fully loaded contribution per order."),
+        unsafe_allow_html=True,
+    )
+    night_city = df[df["is_night"]].copy()
+    if night_city.empty:
+        st.info("No night orders match the current filters.")
+        return
+
+    city_agg = night_city.groupby("city", as_index=False).agg(
+        night_orders=("order_id", "count"),
+        net_gmv=("net_gmv", "sum"),
+        net_revenue=("net_revenue", "sum"),
+        variable_cm=("variable_contribution", "sum"),
+        alloc_fixed=("allocated_night_store_cost", "sum"),
+    )
+    fixed_values = []
+    store_nights_values = []
+    for city in city_agg["city"]:
+        fixed, store_nights = compute_fixed_cost_for_filter(spine_df, [city], sel_weeks, ["night"])
+        fixed_values.append(fixed if is_full_exp_group else float(city_agg.loc[city_agg["city"] == city, "alloc_fixed"].iloc[0]))
+        store_nights_values.append(store_nights)
+    city_agg["store_nights"] = store_nights_values
+    city_agg["fixed_night_cost"] = fixed_values
+    city_agg["loaded_cm"] = city_agg["variable_cm"] - city_agg["fixed_night_cost"]
+    city_agg["cm_per_night_order"] = city_agg["loaded_cm"] / city_agg["night_orders"]
+    city_agg["orders_per_store_night"] = city_agg.apply(
+        lambda row: row["night_orders"] / row["store_nights"] if row["store_nights"] else 0.0,
+        axis=1,
+    )
+    city_agg = city_agg.sort_values("cm_per_night_order", ascending=True).reset_index(drop=True)
+
+    weakest = city_agg.iloc[0]
+    strongest = city_agg.iloc[-1]
+    st.markdown(
+        insight_panel(
+            f"{weakest['city']} needs the most attention",
+            f"<strong>{weakest['city']}: {weakest['cm_per_night_order']:.2f} per night order</strong> "
+            f"at {weakest['orders_per_store_night']:.1f} orders per store-night. "
+            f"<strong>Strongest city:</strong> {strongest['city']} at {strongest['cm_per_night_order']:.2f} per night order.",
+            tone="amber",
+            eyebrow="City signal",
+        ),
+        unsafe_allow_html=True,
+    )
+
+    left, right = st.columns([1.25, 0.75], gap="medium")
+    with left:
+        st.plotly_chart(
+            bar_comparison_chart(
+                city_agg["city"].tolist(),
+                city_agg["cm_per_night_order"].round(2).tolist(),
+                "Loaded contribution per night order",
+                y_title="₹ / night order",
+                colors=[CORAL if value < -20 else AMBER if value < 0 else MINT for value in city_agg["cm_per_night_order"]],
+                text_fmt="₹{:.2f}",
+                height=360,
+                theme=theme,
+            ),
+            use_container_width=True,
+            key="city_contribution_v2",
+        )
+    with right:
+        st.plotly_chart(
+            bar_comparison_chart(
+                city_agg["city"].tolist(),
+                city_agg["orders_per_store_night"].round(1).tolist(),
+                "Orders per store-night",
+                y_title="Orders",
+                colors=[MINT, INDIGO, AMBER, CORAL],
+                text_fmt="{:.1f}",
+                height=360,
+                theme=theme,
+            ),
+            use_container_width=True,
+            key="city_store_night_volume_v2",
+        )
+
+    show_cols = city_agg[
+        ["city", "night_orders", "store_nights", "orders_per_store_night", "net_gmv", "variable_cm", "fixed_night_cost", "loaded_cm", "cm_per_night_order"]
+    ].copy()
+    st.dataframe(show_cols.round({column: 2 for column in show_cols.select_dtypes("number").columns}), use_container_width=True, hide_index=True)
+
+
+def unit_economics(df: pd.DataFrame, fixed_cost_filtered: float, is_full_exp_group: bool, active_store_nights: int, theme: str) -> None:
+    st.markdown(
+        section_heading("Unit economics", "Revenue, variable fulfillment costs, fixed store cost and contribution."),
+        unsafe_allow_html=True,
+    )
+    night_df = df[df["is_night"]]
+    if night_df.empty:
+        st.info("No night orders match the current filter selection.")
+        return
+
+    count = len(night_df)
+    net_rev_po = float(night_df["net_revenue"].sum()) / count
+    rider_po = float(night_df["rider_cost"].sum()) / count
+    pack_po = float(night_df["packaging_cost"].sum()) / count
+    variable_po = net_rev_po - rider_po - pack_po
+    fixed_total = fixed_cost_filtered if is_full_exp_group else float(night_df["allocated_night_store_cost"].sum())
+    fixed_po = fixed_total / count
+    fully_loaded_po = variable_po - fixed_po
+    break_even = NIGHT_STORE_COST_INR / variable_po if variable_po > 0 else float("inf")
+
+    kpis = [
+        kpi_card("Net revenue / night order", f"₹{net_rev_po:,.2f}", "22% net pricing", "neutral"),
+        kpi_card("Variable cost / night order", f"₹{rider_po + pack_po:,.2f}", f"Rider ₹{rider_po:.0f} + pack ₹{pack_po:.0f}", "amber"),
+        kpi_card("Variable CM / night order", f"₹{variable_po:,.2f}", "Before fixed store cost", "mint"),
+        kpi_card("Fixed cost / night order", f"₹{fixed_po:,.2f}", f"{active_store_nights} store-nights", "coral"),
+        kpi_card("Break-even / store-night", f"{break_even:.1f} orders", "₹2,300 / variable CM", "neutral"),
+    ]
+    st.markdown(f'<div class="command-kpi-grid">{"".join(kpis)}</div>', unsafe_allow_html=True)
+
+    st.plotly_chart(
+        unit_economics_waterfall(net_rev_po, rider_po, pack_po, fixed_po, fully_loaded_po, theme=theme),
+        use_container_width=True,
+        key="unit_economics_waterfall_v2",
+    )
+
+    weekly = df.groupby(["week_number", "day_night"], as_index=False).agg(delivered_orders=("order_id", "count"), avg_cm=("contribution_margin", "mean"))
+    hourly = df.groupby("hour", as_index=False).agg(delivered_orders=("order_id", "count"), avg_contribution_margin=("contribution_margin", "mean"))
+    left, right = st.columns(2, gap="medium")
+    with left:
+        st.plotly_chart(weekly_margin_chart(weekly, theme=theme), use_container_width=True, key="unit_economics_weekly_v2")
+    with right:
+        st.plotly_chart(hourly_trend_chart(hourly, theme=theme), use_container_width=True, key="unit_economics_hourly_v2")
+
+
+def experiment_section(exp: dict, theme: str) -> None:
+    st.markdown(
+        section_heading("Free delivery experiment", "Intent-to-treat results for the full randomized customer population."),
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        insight_panel(
+            "42,000 assigned customers remain in every experiment view",
+            "<strong>Free delivery:</strong> 21,098 customers · <strong>Control:</strong> 20,902 customers · "
+            "<strong>Week 9–16:</strong> 28 Sep–22 Nov 2026 IST. "
+            "SRM check passes (χ² = 0.9147, p = 0.339); city balance passes (p = 0.492).",
+            tone="mint",
+            eyebrow="Experiment integrity",
+        ),
+        unsafe_allow_html=True,
+    )
+
+    metric_map = {metric["metric"]: metric for metric in exp["metrics"]}
+    kpis = [
+        kpi_card("Orders / user", f"{metric_map['night_orders_per_user']['free_delivery_mean']:.4f}", "+14.86% vs control · significant", "mint"),
+        kpi_card("Conversion rate", f"{metric_map['night_conversion_rate_pct']['free_delivery_mean']:.2f}%", "+0.35 pp · not significant", "amber"),
+        kpi_card("Net revenue / user", f"₹{metric_map['night_net_revenue_per_user_inr']['free_delivery_mean']:.2f}", "−7.51% vs control · significant", "coral"),
+        kpi_card("Variable CM / user", f"₹{metric_map['night_contribution_before_fixed_per_user_inr']['free_delivery_mean']:.2f}", "−₹12.48 · significant", "coral"),
+        kpi_card("Fully loaded CM / user", f"-₹{abs(metric_map['night_contribution_after_fixed_per_user_inr']['free_delivery_mean']):.2f}", "4.55× deeper loss", "coral"),
+    ]
+    st.markdown(f'<div class="command-kpi-grid">{"".join(kpis)}</div>', unsafe_allow_html=True)
+
+    experiment_rows = []
+    for metric in exp["metrics"]:
+        p_value = "N/A" if metric["p_value"] is None else (
+            f"{metric['p_value']:.2e}" if metric["p_value"] < 0.001 else f"{metric['p_value']:.4f}"
+        )
+        experiment_rows.append({
+            "Metric": metric["metric"],
+            "Free delivery": metric["free_delivery_mean"],
+            "Control": metric["control_mean"],
+            "Absolute lift": metric["abs_lift"],
+            "Change": metric["rel_lift_label"],
+            "95% CI": f"[{metric['ci_95_low']}, {metric['ci_95_high']}]",
+            "p-value": p_value,
+            "Significant": "Yes" if metric["significant_at_0_05"] else "No",
+        })
+    st.dataframe(pd.DataFrame(experiment_rows), use_container_width=True, hide_index=True)
+
+    left, right = st.columns([1.15, 0.85], gap="medium")
+    with left:
+        fig = go.Figure()
+        categories = ["Net revenue / user", "Variable CM / user", "Fully loaded CM / user"]
+        fig.add_bar(name="Free delivery", x=categories, y=[
+            metric_map["night_net_revenue_per_user_inr"]["free_delivery_mean"],
+            metric_map["night_contribution_before_fixed_per_user_inr"]["free_delivery_mean"],
+            metric_map["night_contribution_after_fixed_per_user_inr"]["free_delivery_mean"],
+        ], marker_color=MINT)
+        fig.add_bar(name="Control", x=categories, y=[
+            metric_map["night_net_revenue_per_user_inr"]["control_mean"],
+            metric_map["night_contribution_before_fixed_per_user_inr"]["control_mean"],
+            metric_map["night_contribution_after_fixed_per_user_inr"]["control_mean"],
+        ], marker_color=INDIGO)
+        fig.update_layout(barmode="group")
+        st.plotly_chart(apply_night_theme(fig, "Treatment vs control · per-user economics", height=360, theme=theme), use_container_width=True, key="experiment_per_user_v2")
+    with right:
+        st.markdown(
+            insight_panel(
+                "More orders did not produce more profit",
+                "Volume increased by 14.86% through repeat frequency while conversion remained flat at +0.35 pp (p=0.377). "
+                "Waiving the ₹25 delivery fee reduced net revenue while rider and packaging costs remained. "
+                "The primary variable-contribution impact was −₹12.48 per user.",
+                tone="coral",
+                eyebrow="Experiment conclusion",
+            ),
+            unsafe_allow_html=True,
+        )
+
+
+def methodology(dq: dict) -> None:
+    st.markdown(
+        section_heading("Data quality & methodology", "Cleaning reconciliation, validation checks and analytical definitions."),
+        unsafe_allow_html=True,
+    )
+    final_counts = dq["final_counts"]
+    deduplication = dq["deduplication"]
+    kpis = [
+        kpi_card("Raw order rows", f"{dq['raw_orders_rows']:,}", "Source file · immutable", "neutral"),
+        kpi_card("Duplicates removed", f"{deduplication['total_duplicate_rows_removed']:,}", f"{deduplication['exact_duplicate_rows_removed']:,} exact · {deduplication['canonical_duplicate_rows_removed']:,} canonical", "amber"),
+        kpi_card("Test orders excluded", f"{dq['test_orders']['test_orders_removed']:,}", "C_TEST_QA only", "amber"),
+        kpi_card("Raw UTC rows", f"{dq['raw_source_system_counts']['legacy_pos_utc']:,}", "Converted to IST", "neutral"),
+        kpi_card("Delivered orders", f"{final_counts['cleaned_orders_delivered']:,}", "Exact reconciliation · pass", "mint"),
+    ]
+    st.markdown(f'<div class="command-kpi-grid">{"".join(kpis)}</div>', unsafe_allow_html=True)
+
+    reconciliation = [
+        {"Stage": "Raw order input", "Rows": dq["raw_orders_rows"], "Status": "Loaded", "Notes": "238,025 app · 102,224 legacy POS UTC"},
+        {"Stage": "Exact duplicates", "Rows": -deduplication["exact_duplicate_rows_removed"], "Status": "Removed", "Notes": "Identical across all 15 raw columns"},
+        {"Stage": "Canonical duplicates", "Rows": -deduplication["canonical_duplicate_rows_removed"], "Status": "Removed", "Notes": "City and IST timestamp standardized"},
+        {"Stage": "Test orders", "Rows": -dq["test_orders"]["test_orders_removed"], "Status": "Excluded", "Notes": "Customer C_TEST_QA"},
+        {"Stage": "Clean delivered orders", "Rows": final_counts["cleaned_orders_delivered"], "Status": "Pass", "Notes": "Inside 16-week IST window"},
+        {"Stage": "Clean refunds", "Rows": final_counts["cleaned_refunds"], "Status": "Linked", "Notes": "66 full · 9,939 partial"},
+        {"Stage": "Clean cancelled", "Rows": final_counts["cleaned_cancelled_orders"], "Status": "Preserved", "Notes": "Maintained separately for auditability"},
+    ]
+    st.dataframe(pd.DataFrame(reconciliation), use_container_width=True, hide_index=True)
+
+    left, right = st.columns(2, gap="medium")
+    with left:
+        st.markdown(
+            """
+            <div class="method-card">
+              <div class="method-eyebrow">Metric definitions</div>
+              <div><strong>Night window</strong><span>00:00–04:00 IST</span></div>
+              <div><strong>Post-launch</strong><span>From 28 September 2026</span></div>
+              <div><strong>Net GMV</strong><span>GMV minus refunds</span></div>
+              <div><strong>Net revenue</strong><span>22% × (GMV − discount) + delivery fee</span></div>
+              <div><strong>Variable CM</strong><span>Net revenue − rider cost − ₹7 packaging</span></div>
+              <div><strong>Fully loaded CM</strong><span>Variable CM − allocated night-store cost</span></div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with right:
+        st.markdown(
+            """
+            <div class="method-card">
+              <div class="method-eyebrow">Validation & scope</div>
+              <div><strong>Data validation</strong><span>17 of 17 checks pass</span></div>
+              <div><strong>City normalization</strong><span>4 canonical cities · zero mismatches</span></div>
+              <div><strong>Experiment integrity</strong><span>42,000 customers in ITT</span></div>
+              <div><strong>Fixed cost model</strong><span>₹2,300 per enabled store-night</span></div>
+              <div><strong>Scope limitation</strong><span>Costs are modeled averages, not live dispatch payouts</span></div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+
+def main() -> None:
+    st.set_page_config(
+        page_title="Night Owl Analytics",
+        page_icon=":material/nights_stay:",
+        layout="wide",
+        initial_sidebar_state="collapsed",
+    )
+    st.session_state.setdefault("theme_mode", "light")
+    theme = st.session_state.theme_mode
+    render_theme_css(theme)
+
+    render_header(theme)
+    active_label = render_navigation()
 
     artifacts = cached_load_artifacts()
     orders_all = cached_load_orders()
     spine_df = cached_load_spine()
 
     dq = artifacts["dq"]
-    bq = artifacts["bq"]["queries"]
-    ue = artifacts["ue"]
     exp = artifacts["exp"]
 
-    theme = st.session_state.theme_mode
+    cities, post_launch, weeks, date_range, order_window, experiment_group = render_filters(orders_all)
 
-    if CSS_PATH.exists():
-        css = CSS_PATH.read_text(encoding="utf-8")
-        if theme == "light":
-            theme_css = """
-            :root {
-              --bg-canvas:#F5F6FA; --bg-surface:#FFFFFF; --bg-elevated:#FFFFFF;
-              --border-subtle:#E5E7EB; --border-active:#CBD1DA;
-              --accent-primary:#2C8C82; --accent-positive:#2C8C82; --accent-warning:#B67F32;
-              --accent-negative:#C45D68; --text-primary:#202938; --text-secondary:#667085;
-              --text-muted:#7A8494; --sidebar-bg:#FFFFFF; --table-header:#F7F8FA;
-              --shadow:rgba(32,41,56,.09);
-            }
-            """
-        else:
-            theme_css = """
-            :root {
-              --bg-canvas:#151923; --bg-surface:#202735; --bg-elevated:#202735;
-              --border-subtle:#343E4D; --border-active:#596779;
-              --accent-primary:#63B5AA; --accent-positive:#63B5AA; --accent-warning:#D7A95A;
-              --accent-negative:#D47A85; --text-primary:#F1F5F9; --text-secondary:#A8B2C1;
-              --text-muted:#96A1AF; --sidebar-bg:#1B202B; --table-header:#252D3B;
-              --shadow:rgba(0,0,0,.28);
-            }
-            """
-        st.html(f"<style>{css}\n{theme_css}</style>")
-
-    header_left, header_right = st.columns([8, 1], vertical_alignment="center")
-    with header_left:
-        st.markdown(
-            """
-            <div class="app-brand">
-                <div class="app-brand-mark">ZO</div>
-                <div>
-                    <div class="app-brand-title">Zippto Night Owl</div>
-                    <div class="app-brand-subtitle">Late-night delivery profitability analytics</div>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with header_right:
-        if theme == "light":
-            st.button(
-                "",
-                icon=":material/dark_mode:",
-                help="Switch to dark mode",
-                key="theme_toggle",
-                on_click=toggle_theme,
-                width="stretch",
-            )
-        else:
-            st.button(
-                "",
-                icon=":material/light_mode:",
-                help="Switch to light mode",
-                key="theme_toggle",
-                on_click=toggle_theme,
-                width="stretch",
-            )
-
-    # Sidebar — Global Filters
-    with st.sidebar:
-        st.markdown("### Filters")
-        st.caption("Descriptive views update with filters. Experiment ITT stays fixed.")
-
-        all_cities = sorted(orders_all["city"].unique().tolist())
-        sel_cities = st.multiselect("City", options=all_cities, default=all_cities, key="filter_cities")
-        if not sel_cities:
-            sel_cities = all_cities
-
-        post_launch_only = st.toggle(
-            "Post-launch only (Weeks 9–16)",
-            value=True,
-            key="filter_post_launch",
-        )
-        min_wk = 9 if post_launch_only else 1
-        sel_weeks = st.slider(
-            "Week Range (Week 9 = 28 Sep Launch)",
-            min_value=min_wk,
-            max_value=16,
-            value=(min_wk, 16),
-            key="filter_weeks",
-        )
-        date_min = date(2026, 9, 28) if post_launch_only else date(2026, 8, 3)
-        date_max = date(2026, 11, 22)
-        sel_dates = st.date_input(
-            "Date Range",
-            value=(date_min, date_max),
-            min_value=date(2026, 8, 3),
-            max_value=date(2026, 11, 22),
-            key="filter_dates",
-        )
-        if isinstance(sel_dates, tuple) and len(sel_dates) == 2:
-            sel_date_range = (sel_dates[0], sel_dates[1])
-        else:
-            sel_date_range = (date_min, date_max)
-
-        sel_dn = st.multiselect(
-            "Order Window (IST)",
-            options=["night", "day"],
-            default=["night", "day"],
-            key="filter_order_window",
-        )
-        if not sel_dn:
-            sel_dn = ["night", "day"]
-
-        sel_exp = st.multiselect(
-            "Experiment Group (Descriptive Filter)",
-            options=["free_delivery", "control"],
-            default=["free_delivery", "control"],
-            key="filter_experiment",
-        )
-        if not sel_exp:
-            sel_exp = ["free_delivery", "control"]
-
-        st.divider()
-        st.caption("**Data Source:** `data/processed/zippto_night_owl.duckdb`")
-        st.caption("**Night Window:** `00:00–04:00 IST`")
-        st.caption("**Launch:** `2026-09-28 00:00 IST`")
-
-    # Filtered dataset (respecting sidebar)
     df = filter_orders(
         orders_all,
-        sel_cities,
-        sel_weeks,
-        sel_dn,
-        sel_exp,
-        post_launch_only=post_launch_only,
-        date_range=sel_date_range,
+        cities,
+        weeks,
+        order_window,
+        experiment_group,
+        post_launch_only=post_launch,
+        date_range=date_range,
     )
-    fixed_cost_filtered, active_store_nights = compute_fixed_cost_for_filter(spine_df, sel_cities, sel_weeks, sel_dn)
-    is_full_exp_group = set(sel_exp) == {"free_delivery", "control"}
-
-    # Hero banner
-    st.markdown(
-        """
-        <div class="hero-banner">
-            <span class="hero-kicker">OpenAI Round 2 · Data Analytics Assessment</span>
-            <div class="hero-title">Zippto Night Owl — Are Late-Night Orders Making or Losing Money?</div>
-            <p class="hero-subtitle">
-                End-to-end profitability, city unit economics, and 42,000-customer free-delivery experiment evaluation
-                built on verified DuckDB &amp; Python outputs (16 weeks: 3 Aug – 22 Nov 2026 IST).
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    fixed_cost_filtered, active_store_nights = compute_fixed_cost_for_filter(
+        spine_df,
+        cities,
+        weeks,
+        order_window,
     )
-
-    tabs = st.tabs(
-        [
-            "Executive Overview",
-            "Night vs Day",
-            "City Performance",
-            "Unit Economics",
-            "Free Delivery Experiment",
-            "Data Quality & Methodology",
-        ]
-    )
+    is_full_exp_group = set(experiment_group) == {"free_delivery", "control"}
 
     if df.empty:
-        st.warning("No orders match the current filter selection. Please broaden your sidebar filters.")
+        st.warning("No orders match the current filter selection. Widen the filter panel to restore the analysis.")
         return
 
-    # -------------------------------------------------------------------------
-    # TAB 1 — EXECUTIVE OVERVIEW
-    # -------------------------------------------------------------------------
-    with tabs[0]:
-        total_orders = len(df)
-        night_df = df[df["is_night"]]
-        day_df = df[~df["is_night"]]
-        night_orders = len(night_df)
-        night_share = (100.0 * night_orders / total_orders) if total_orders else 0.0
-        night_net_rev = float(night_df["net_revenue"].sum())
-        night_var_cm = float(night_df["variable_contribution"].sum())
-        night_fixed_alloc = fixed_cost_filtered if is_full_exp_group else float(night_df["allocated_night_store_cost"].sum())
-        night_full_cm = night_var_cm - night_fixed_alloc
-        night_cm_po = (night_full_cm / night_orders) if night_orders else 0.0
-
-        cards = [
-            kpi_card_html("Delivered Orders (Filtered)", f"{total_orders:,}", f"{len(sel_cities)} cities · W{sel_weeks[0]}–W{sel_weeks[1]}", "violet"),
-            kpi_card_html("Night Orders", f"{night_orders:,}", f"{night_share:.2f}% share", "amber"),
-            kpi_card_html("Night Net Revenue", _fmt_inr(night_net_rev, compact=True), f"₹{(night_net_rev / night_orders if night_orders else 0):,.2f}/order", "violet"),
-            kpi_card_html("Night Contribution (Loaded)", _fmt_inr(night_full_cm, compact=True), f"Before fixed: {_fmt_inr(night_var_cm, compact=True)}", "coral" if night_full_cm < 0 else "mint"),
-            kpi_card_html("Night CM / Order", _fmt_inr(night_cm_po), "Loss after fixed" if night_cm_po < 0 else "Profitable", "coral" if night_cm_po < 0 else "mint"),
-        ]
-        st.markdown(f'<div class="kpi-grid">{"".join(cards)}</div>', unsafe_allow_html=True)
-
-        st.markdown(
-            """
-            <div class="verdict-box">
-                <strong>Executive Verdict (Verified Full Post-Launch Baseline):</strong>
-                Zippto Night Owl is currently <strong>losing money — −₹6.32 lakh (−₹631,513.43, or −₹21.52/order)</strong> over Weeks 9–16.
-                Variable order economics are <strong>healthy (+₹48.71/order before fixed costs)</strong>; the loss stems from under-absorbed
-                <strong>₹20.61 lakh fixed night-store costs</strong> (especially Hyderabad −₹52.14/order &amp; Gurugram −₹50.65/order) and a
-                <strong>value-destructive blanket free-delivery experiment</strong> (−₹12.48/user variable contribution impact).
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        col1, col2 = st.columns(2)
-        with col1:
-            n_cm = night_full_cm
-            d_cm = float(day_df["variable_contribution"].sum())
-            st.plotly_chart(
-                bar_comparison_chart(
-                    ["Night (Fully Loaded)", "Night (Variable)", "Day"],
-                    [n_cm, night_var_cm, d_cm],
-                    "Total Contribution Margin Comparison (₹)",
-                    y_title="₹",
-                    colors=[CORAL if n_cm < 0 else MINT, AMBER, MINT],
-                    text_fmt="₹{:,.0f}",
-                    theme=theme,
-                ),
-                use_container_width=True,
-                key="executive_contribution_comparison",
-            )
-        with col2:
-            st.plotly_chart(
-                bar_comparison_chart(
-                    ["Night (00–04 IST)", "Day (All Other)"],
-                    [night_orders, len(day_df)],
-                    "Delivered Order Volume Split",
-                    y_title="Orders",
-                    colors=[VIOLET, INDIGO],
-                    text_fmt="{:,.0f}",
-                    theme=theme,
-                ),
-                use_container_width=True,
-                key="executive_order_volume_split",
-            )
-
-    # -------------------------------------------------------------------------
-    # TAB 2 — NIGHT VS DAY
-    # -------------------------------------------------------------------------
-    with tabs[1]:
-        st.markdown("#### Night (`00:00–04:00 IST`) vs Day Operational & Financial Comparison")
-        comp_rows = []
-        for dn in ["night", "day"]:
-            sub = df[df["day_night"] == dn]
-            if sub.empty:
-                continue
-            cnt = len(sub)
-            gmv = float(sub["gmv"].sum())
-            ref = float(sub["refund_amount"].sum())
-            net_rev = float(sub["net_revenue"].sum())
-            var_cm = float(sub["variable_contribution"].sum())
-            fix_c = (fixed_cost_filtered if is_full_exp_group else float(sub["allocated_night_store_cost"].sum())) if dn == "night" else 0.0
-            comp_rows.append(
-                {
-                    "Window": dn.title(),
-                    "Orders": cnt,
-                    "AOV (GMV ₹)": round(gmv / cnt, 2),
-                    "On-Time %": round(100.0 * float(sub["is_on_time"].mean()), 2),
-                    "Refund Rate (GMV %)": round(100.0 * ref / gmv, 2) if gmv else 0.0,
-                    "Net Revenue / Order (₹)": round(net_rev / cnt, 2),
-                    "Variable CM / Order (₹)": round(var_cm / cnt, 2),
-                    "Loaded CM / Order (₹)": round((var_cm - fix_c) / cnt, 2),
-                }
-            )
-        comp_df = pd.DataFrame(comp_rows)
-        st.dataframe(comp_df, use_container_width=True, hide_index=True)
-
-        c1, c2, c3 = st.columns(3)
-        if not comp_df.empty:
-            with c1:
-                st.plotly_chart(
-                    bar_comparison_chart(comp_df["Window"].tolist(), comp_df["AOV (GMV ₹)"].tolist(), "Average Order Value (₹)", colors=[VIOLET, INDIGO], text_fmt="₹{:.2f}", height=300, theme=theme),
-                    use_container_width=True,
-                    key="night_day_aov_chart",
-                )
-            with c2:
-                st.plotly_chart(
-                    bar_comparison_chart(comp_df["Window"].tolist(), comp_df["On-Time %"].tolist(), "On-Time Delivery %", colors=[MINT, AMBER], text_fmt="{:.2f}%", height=300, theme=theme),
-                    use_container_width=True,
-                    key="night_day_on_time_chart",
-                )
-            with c3:
-                st.plotly_chart(
-                    bar_comparison_chart(comp_df["Window"].tolist(), comp_df["Refund Rate (GMV %)"].tolist(), "Refund Rate (GMV %)", colors=[CORAL, INDIGO], text_fmt="{:.2f}%", height=300, theme=theme),
-                    use_container_width=True,
-                    key="night_day_refund_chart",
-                )
-
-        hourly_df = (
-            df.groupby("hour", as_index=False)
-            .agg(delivered_orders=("order_id", "count"), avg_contribution_margin=("contribution_margin", "mean"))
-            .sort_values("hour")
-        )
-        st.plotly_chart(hourly_trend_chart(hourly_df, theme=theme), use_container_width=True, key="night_day_hourly_trend")
-
-    # -------------------------------------------------------------------------
-    # TAB 3 — CITY PERFORMANCE
-    # -------------------------------------------------------------------------
-    with tabs[2]:
-        st.markdown("#### City-Wise Night Performance & Profitability Ranking")
-        night_city_base = df[df["is_night"]].copy()
-        if night_city_base.empty:
-            st.info("Select `'night'` in the Order Window filter and include Weeks 9–16 to view city night performance.")
-        else:
-            city_agg = (
-                night_city_base.groupby("city", as_index=False)
-                .agg(
-                    night_orders=("order_id", "count"),
-                    net_gmv=("net_gmv", "sum"),
-                    net_revenue=("net_revenue", "sum"),
-                    variable_cm=("variable_contribution", "sum"),
-                    alloc_fixed=("allocated_night_store_cost", "sum"),
-                )
-            )
-            # Recompute exact fixed cost per city when both experiment groups are active
-            fixed_list = []
-            sn_list = []
-            for c_name in city_agg["city"]:
-                fc_val, sn_val = compute_fixed_cost_for_filter(spine_df, [c_name], sel_weeks, ["night"])
-                fixed_list.append(fc_val if is_full_exp_group else float(city_agg.loc[city_agg["city"] == c_name, "alloc_fixed"].iloc[0]))
-                sn_list.append(sn_val)
-            city_agg["store_nights"] = sn_list
-            city_agg["fixed_night_cost"] = fixed_list
-            city_agg["loaded_cm"] = city_agg["variable_cm"] - city_agg["fixed_night_cost"]
-            city_agg["cm_per_night_order"] = city_agg["loaded_cm"] / city_agg["night_orders"]
-            city_agg["orders_per_store_night"] = city_agg.apply(
-                lambda r: (r["night_orders"] / r["store_nights"]) if r["store_nights"] > 0 else 0.0, axis=1
-            )
-            city_agg = city_agg.sort_values("cm_per_night_order", ascending=True).reset_index(drop=True)
-            city_agg["rank_worst_first"] = city_agg.index + 1
-
-            st.markdown(
-                """
-                <div class="insight-box">
-                    <strong>Key City Insight (Full Post-Launch Baseline):</strong>
-                    <strong>Hyderabad (−₹52.14/order)</strong> and <strong>Gurugram (−₹50.65/order)</strong> are the two weakest-performing cities,
-                    generating <strong>83.8% of total Night Owl losses</strong> (−₹5.29L of −₹6.32L) with ~23 orders/store-night.
-                    <strong>Bengaluru (−₹1.77/order, 45.0 orders/store-night)</strong> and <strong>Mumbai (−₹9.41/order, 40.1 orders/store-night)</strong>
-                    are close to the ~47 orders/store-night break-even threshold.
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-            col1, col2 = st.columns(2)
-            with col1:
-                st.plotly_chart(
-                    bar_comparison_chart(
-                        city_agg["city"].tolist(),
-                        city_agg["cm_per_night_order"].round(2).tolist(),
-                        "Contribution Margin per Night Order by City (₹)",
-                        y_title="₹ / Night Order",
-                        colors=[CORAL if v < -20 else (AMBER if v < 0 else MINT) for v in city_agg["cm_per_night_order"]],
-                        text_fmt="₹{:.2f}",
-                        theme=theme,
-                    ),
-                    use_container_width=True,
-                    key="city_contribution_chart",
-                )
-            with col2:
-                st.plotly_chart(
-                    bar_comparison_chart(
-                        city_agg["city"].tolist(),
-                        city_agg["night_orders"].tolist(),
-                        "Night Order Volume by City",
-                        y_title="Night Orders",
-                        colors=[CORAL, AMBER, INDIGO, VIOLET],
-                        text_fmt="{:,.0f}",
-                        theme=theme,
-                    ),
-                    use_container_width=True,
-                    key="city_night_orders_chart",
-                )
-
-            show_cols = city_agg[
-                ["rank_worst_first", "city", "night_orders", "store_nights", "orders_per_store_night", "net_gmv", "variable_cm", "fixed_night_cost", "loaded_cm", "cm_per_night_order"]
-            ].copy()
-            for col in ["orders_per_store_night", "net_gmv", "variable_cm", "fixed_night_cost", "loaded_cm", "cm_per_night_order"]:
-                show_cols[col] = show_cols[col].round(2)
-            st.dataframe(show_cols, use_container_width=True, hide_index=True)
-
-    # -------------------------------------------------------------------------
-    # TAB 4 — UNIT ECONOMICS
-    # -------------------------------------------------------------------------
-    with tabs[3]:
-        st.markdown("#### Unit Economics, Fixed Cost Absorption & Break-Even Analysis")
-        ndf = df[df["is_night"]]
-        if not ndf.empty:
-            n_cnt = len(ndf)
-            nr_po = float(ndf["net_revenue"].sum()) / n_cnt
-            rc_po = float(ndf["rider_cost"].sum()) / n_cnt
-            pk_po = float(ndf["packaging_cost"].sum()) / n_cnt
-            var_po = nr_po - rc_po - pk_po
-            fc_tot = fixed_cost_filtered if is_full_exp_group else float(ndf["allocated_night_store_cost"].sum())
-            fc_po = fc_tot / n_cnt
-            cm_po = var_po - fc_po
-            be_orders_per_sn = (NIGHT_STORE_COST_INR / var_po) if var_po > 0 else float("inf")
-
-            ue_cards = [
-                kpi_card_html("Net Revenue / Night Order", f"₹{nr_po:,.2f}", "22%×(GMV−disc)+fee", "violet"),
-                kpi_card_html("Variable Cost / Night Order", f"₹{rc_po + pk_po:,.2f}", f"Rider ₹{rc_po:.0f} + Pack ₹{pk_po:.0f}", "amber"),
-                kpi_card_html("Variable CM / Night Order", f"₹{var_po:,.2f}", "Before fixed store cost", "mint" if var_po > 0 else "coral"),
-                kpi_card_html("Fixed Store Cost / Order", f"₹{fc_po:,.2f}", f"{active_store_nights} store-nights", "coral"),
-                kpi_card_html("Break-Even / Store-Night", f"{be_orders_per_sn:.1f} ord", "₹2,300 ÷ Variable CM", "amber"),
-            ]
-            st.markdown(f'<div class="kpi-grid">{"".join(ue_cards)}</div>', unsafe_allow_html=True)
-
-            st.plotly_chart(unit_economics_waterfall(nr_po, rc_po, pk_po, fc_po, cm_po, theme=theme), use_container_width=True, key="unit_economics_waterfall")
-        else:
-            st.info("No night orders in current filter selection to render the night waterfall.")
-
-        st.markdown(
-            """
-            <div class="insight-box">
-                <strong>Variable vs Fully Loaded Contribution:</strong>
-                <em>Variable contribution</em> (<code>net_revenue − rider_cost − packaging_cost</code>) measures whether an incremental night order pays for its own fulfillment.
-                <em>Fully loaded contribution</em> additionally deducts the shared <strong>₹2,300/night-enabled store/night</strong> fixed cost pool across the 896 post-launch store-nights.
-                Use <strong>variable contribution</strong> for short-run pricing/promo decisions and <strong>fully loaded contribution</strong> for store open/close decisions.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        weekly_df = (
-            df.groupby(["week_number", "day_night"], as_index=False)
-            .agg(delivered_orders=("order_id", "count"), avg_cm=("contribution_margin", "mean"))
-        )
-        col1, col2 = st.columns(2)
-        with col1:
-            st.plotly_chart(weekly_margin_chart(weekly_df, theme=theme), use_container_width=True, key="weekly_margin_trend")
-        with col2:
-            h_df = (
-                df.groupby("hour", as_index=False)
-                .agg(delivered_orders=("order_id", "count"), avg_contribution_margin=("contribution_margin", "mean"))
-            )
-            st.plotly_chart(hourly_trend_chart(h_df, theme=theme), use_container_width=True, key="unit_economics_hourly_trend")
-
-    # -------------------------------------------------------------------------
-    # TAB 5 — FREE DELIVERY EXPERIMENT (FULL 42,000 ITT POPULATION)
-    # -------------------------------------------------------------------------
-    with tabs[4]:
-        st.markdown("#### Free-Delivery Experiment — Full 42,000-User Intent-to-Treat (ITT) Results")
-        st.markdown(
-            """
-            <div class="insight-box">
-                <strong>ITT Integrity Notice:</strong> Sidebar filters do <strong>not</strong> alter the randomized experiment table below.
-                Every metric includes all <strong>42,000 assigned customers</strong> (<code>free_delivery = 21,098</code>,
-                <code>control = 20,902</code>), including zero-order users, over Weeks 9–16 (<code>2026-09-28</code> to <code>2026-11-22 IST</code>).
-                SRM check: <strong>PASS</strong> (<code>χ² = 0.9147, p = 0.339</code>) · City balance: <strong>PASS</strong> (<code>p = 0.492</code>).
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        m_map = {m["metric"]: m for m in exp["metrics"]}
-        exp_cards = [
-            kpi_card_html("Orders / User", f"{m_map['night_orders_per_user']['free_delivery_mean']:.4f}", f"+14.86% vs {m_map['night_orders_per_user']['control_mean']:.4f} (sig)", "mint"),
-            kpi_card_html("Conversion Rate", f"{m_map['night_conversion_rate_pct']['free_delivery_mean']:.2f}%", "+0.35 pp (NOT sig, p=0.377)", "amber"),
-            kpi_card_html("Net Revenue / User", f"₹{m_map['night_net_revenue_per_user_inr']['free_delivery_mean']:.2f}", "−7.51% vs ₹82.56 (sig)", "coral"),
-            kpi_card_html("Variable CM / User*", f"₹{m_map['night_contribution_before_fixed_per_user_inr']['free_delivery_mean']:.2f}", "−₹12.48 (−30.96%, sig)", "coral"),
-            kpi_card_html("Fully Loaded CM / User", f"−₹{abs(m_map['night_contribution_after_fixed_per_user_inr']['free_delivery_mean']):.2f}", "−₹19.17 (4.55× deeper loss)", "coral"),
-        ]
-        st.markdown(f'<div class="kpi-grid">{"".join(exp_cards)}</div>', unsafe_allow_html=True)
-
-        # Full ITT metrics table
-        exp_rows = []
-        for m in exp["metrics"]:
-            pv = "N/A (all 0)" if m["p_value"] is None else (f"{m['p_value']:.2e}" if m["p_value"] < 0.001 else f"{m['p_value']:.4f}")
-            exp_rows.append(
-                {
-                    "Metric": m["metric"],
-                    "free_delivery": m["free_delivery_mean"],
-                    "control": m["control_mean"],
-                    "Abs Lift": m["abs_lift"],
-                    "Change vs Control": m["rel_lift_label"],
-                    "95% CI": f"[{m['ci_95_low']}, {m['ci_95_high']}]",
-                    "p-value": pv,
-                    "Significant (α=0.05)": "Yes" if m["significant_at_0_05"] else "No",
-                }
-            )
-        st.dataframe(pd.DataFrame(exp_rows), use_container_width=True, hide_index=True)
-
-        col1, col2 = st.columns(2)
-        with col1:
-            fig_cm = go.Figure(
-                data=[
-                    go.Bar(
-                        name="free_delivery",
-                        x=["Net Revenue / User", "Variable CM / User", "Fully Loaded CM / User"],
-                        y=[
-                            m_map["night_net_revenue_per_user_inr"]["free_delivery_mean"],
-                            m_map["night_contribution_before_fixed_per_user_inr"]["free_delivery_mean"],
-                            m_map["night_contribution_after_fixed_per_user_inr"]["free_delivery_mean"],
-                        ],
-                        marker_color=VIOLET,
-                    ),
-                    go.Bar(
-                        name="control",
-                        x=["Net Revenue / User", "Variable CM / User", "Fully Loaded CM / User"],
-                        y=[
-                            m_map["night_net_revenue_per_user_inr"]["control_mean"],
-                            m_map["night_contribution_before_fixed_per_user_inr"]["control_mean"],
-                            m_map["night_contribution_after_fixed_per_user_inr"]["control_mean"],
-                        ],
-                        marker_color=MINT,
-                    ),
-                ]
-            )
-            fig_cm.update_layout(barmode="group")
-            st.plotly_chart(apply_night_theme(fig_cm, "Treatment vs Control — Per-User Economics (₹)", height=340, theme=theme), use_container_width=True, key="experiment_per_user_economics")
-        with col2:
-            st.markdown(
-                """
-                <div class="verdict-box">
-                    <strong>Why More Orders Did Not Mean More Profit:</strong><br/>
-                    • <strong>Volume grew +14.86%</strong> via repeat frequency (conversion was flat at +0.35 pp, <code>p=0.377</code>).<br/>
-                    • Waiving the <strong>₹25 delivery fee</strong> cut net revenue/user by <strong>−7.51% (−₹6.20)</strong> while every incremental order still incurred <strong>₹58 rider + ₹7 packaging cost</strong>.<br/>
-                    • Primary incremental impact (<em>before fixed store costs</em>): <strong>−₹12.48/user (−30.96%, p=5.50e-48)</strong>.<br/>
-                    • Shared fixed cost allocation pushed an extra <strong>+₹6.69/user</strong> onto <code>free_delivery</code> simply because it ordered more, widening the fully loaded gap to <strong>−₹19.17/user (4.55× deeper loss)</strong>.
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-    # -------------------------------------------------------------------------
-    # TAB 6 — DATA QUALITY & METHODOLOGY
-    # -------------------------------------------------------------------------
-    with tabs[5]:
-        st.markdown("#### Data Cleaning Reconciliation, Validation & Definitions")
-        fc = dq["final_counts"]
-        dedup = dq["deduplication"]
-        dq_cards = [
-            kpi_card_html("Raw Order Rows", f"{dq['raw_orders_rows']:,}", "orders.csv (immutable)", "violet"),
-            kpi_card_html("Duplicates Removed (Q10)", f"{dedup['total_duplicate_rows_removed']:,}", f"{dedup['exact_duplicate_rows_removed']:,} exact + {dedup['canonical_duplicate_rows_removed']:,} canon", "amber"),
-            kpi_card_html("Test Orders Excluded", f"{dq['test_orders']['test_orders_removed']:,}", "C_TEST_QA only", "amber"),
-            kpi_card_html("Raw UTC Rows (Q11)", f"{dq['raw_source_system_counts']['legacy_pos_utc']:,}", "Converted to IST (+05:30)", "violet"),
-            kpi_card_html("Delivered Orders (Q1)", f"{fc['cleaned_orders_delivered']:,}", "Exact reconciliation: PASS", "mint"),
-        ]
-        st.markdown(f'<div class="kpi-grid">{"".join(dq_cards)}</div>', unsafe_allow_html=True)
-
-        rec_rows = [
-            {"Step": "Raw orders.csv input", "Rows": dq["raw_orders_rows"], "Notes": "238,025 app (IST) + 102,224 legacy_pos (UTC)"},
-            {"Step": "Exact duplicates removed", "Rows": -dedup["exact_duplicate_rows_removed"], "Notes": "Identical across all 15 raw columns"},
-            {"Step": "Canonical duplicates removed", "Rows": -dedup["canonical_duplicate_rows_removed"], "Notes": "Same order after city & IST timestamp standardization (0 unresolved conflicts)"},
-            {"Step": "Test orders excluded", "Rows": -dq["test_orders"]["test_orders_removed"], "Notes": "All belonged to customer_id = C_TEST_QA (0 real orphan customers)"},
-            {"Step": "Cleaned delivered orders", "Rows": fc["cleaned_orders_delivered"], "Notes": "100% inside 16-week IST window (3 Aug – 22 Nov 2026)"},
-            {"Step": "Cleaned refunds (separate)", "Rows": fc["cleaned_refunds"], "Notes": "66 full + 9,939 partial refunds linked 1:1 via base_order_id (36 Week-17 late refunds)"},
-            {"Step": "Cleaned cancelled (separate)", "Rows": fc["cleaned_cancelled_orders"], "Notes": "Preserved separately for auditability"},
-        ]
-        st.dataframe(pd.DataFrame(rec_rows), use_container_width=True, hide_index=True)
-
-        col1, col2 = st.columns(2)
-        with col1:
-            st.markdown(
-                """
-                **Metric Definitions & Formulas**
-                - **Night Window:** `00:00–04:00 IST` (all other hours = Day)
-                - **Since Launch:** `>= 2026-09-28 00:00 IST` (Weeks 9–16)
-                - **Net GMV:** `SUM(gmv) − SUM(refund_amount)`
-                - **Net Revenue:** `0.22 × (gmv − discount) + delivery_fee`
-                - **Variable CM:** `net_revenue − rider_cost_by_hour − 7.0`
-                - **Fully Loaded CM:** `variable_cm − allocated_night_store_cost` (`₹2,300/store/night` across 16 stores × 56 nights)
-                """
-            )
-        with col2:
-            st.markdown(
-                """
-                **Methodology & Limitations**
-                - Raw files in `data/raw/` verified untouched via SHA-256 checksums.
-                - **102,359** raw city values normalized to 4 canonical cities (`0` dimension mismatches).
-                - All **17/17** data validation checks and automated unit tests pass.
-                - Experiment reflects an 8-week window across 4 cities; long-term LTV, competitive response, and daytime cannibalization are outside the dataset scope.
-                - Cost sheets model average hourly rider and fixed store costs rather than real-time marginal dispatch payouts.
-                """
-            )
+    if active_label == "Executive Overview":
+        executive_overview(df, fixed_cost_filtered, is_full_exp_group, cities, weeks, theme)
+    elif active_label == "Night vs Day Performance":
+        night_vs_day(df, fixed_cost_filtered, is_full_exp_group, theme)
+    elif active_label == "City Performance":
+        city_performance(df, spine_df, cities, weeks, is_full_exp_group, theme)
+    elif active_label == "Unit Economics":
+        unit_economics(df, fixed_cost_filtered, is_full_exp_group, active_store_nights, theme)
+    elif active_label == "Free Delivery Experiment":
+        experiment_section(exp, theme)
+    elif active_label == "Data Quality & Methodology":
+        methodology(dq)
 
 
 if __name__ == "__main__":

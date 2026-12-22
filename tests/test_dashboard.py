@@ -17,11 +17,10 @@ def test_theme_icon_toggle_and_filter_keys_are_defined() -> None:
     app = Path("dashboard/app.py").read_text(encoding="utf-8")
 
     assert 'st.session_state.setdefault("theme_mode", "light")' in app
-    assert 'icon=":material/dark_mode:"' in app
-    assert 'icon=":material/light_mode:"' in app
-    assert 'help="Switch to dark mode"' in app
-    assert 'help="Switch to light mode"' in app
-    assert "st.segmented_control" not in app
+    assert ":material/light_mode:" in app
+    assert ":material/dark_mode:" in app
+    assert "Switch to dark mode" in app
+    assert "Switch to light mode" in app
     assert 'st.rerun()' in app
     for key in (
         "filter_cities",
