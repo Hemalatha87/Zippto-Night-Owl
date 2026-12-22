@@ -1,0 +1,9 @@
+# Planned technology stack for Zippto Night Owl
+pandas
+numpy
+duckdb
+jupyter
+streamlit
+plotly
+scipy
+pytest

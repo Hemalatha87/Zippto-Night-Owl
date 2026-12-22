@@ -1,0 +1,39 @@
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Secrets & local environment files
+.env
+.env.*
+*.pem
+*.key
+secrets.toml
+.streamlit/secrets.toml
+
+# Raw dataset files (exclude unless dataset redistribution is explicitly permitted)
+data/raw/*
+!data/raw/.gitkeep
+
+# Generated local artifacts & databases
+*.duckdb
+*.duckdb.wal
+data/processed/*
+!data/processed/.gitkeep
+
+# IDE / OS noise
+.DS_Store
+Thumbs.db
+.vscode/settings.json

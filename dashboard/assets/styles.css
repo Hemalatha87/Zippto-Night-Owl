@@ -1,0 +1,277 @@
+:root {
+  --dashboard-font: "Inter", "Segoe UI", Arial, sans-serif;
+  --radius: 12px;
+  --shadow-soft: 0 3px 12px var(--shadow);
+}
+
+.stApp,
+.stSidebar,
+.stApp [data-testid="stMarkdownContainer"],
+.stApp [data-testid="stMetricLabel"],
+.stApp [data-testid="stMetricValue"] {
+  font-family: var(--dashboard-font);
+}
+
+.stApp {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+section[data-testid="stSidebar"] {
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 58px;
+  margin: 0 0 0.45rem;
+}
+
+.app-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--accent-primary);
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 6px 16px var(--shadow);
+}
+
+.app-brand-title {
+  color: var(--text-primary);
+  font-size: 1.28rem;
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.app-brand-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  margin-top: 0.18rem;
+}
+
+div[data-testid="stColumn"]:last-child .stButton button {
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  margin-left: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 50%;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 4px 14px var(--shadow);
+}
+
+.stTabs {
+  margin-top: 0.15rem;
+}
+
+.block-container {
+  max-width: 1440px;
+  padding-top: 0.75rem;
+  padding-bottom: 2.5rem;
+}
+
+.hero-banner,
+.verdict-box,
+.insight-box,
+.glass-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+}
+
+.hero-banner {
+  padding: 1.1rem 1.25rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.hero-kicker {
+  display: inline-block;
+  color: var(--accent-primary);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.35rem;
+}
+
+.hero-title {
+  color: var(--text-primary);
+  font-size: 1.55rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.35rem;
+}
+
+.hero-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(172px, 1fr));
+  gap: 0.85rem;
+  margin: 0.15rem 0 1rem;
+}
+
+.kpi-card {
+  min-height: 124px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 1rem 1.05rem;
+  box-shadow: var(--shadow-soft);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px var(--shadow);
+}
+
+.kpi-label {
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  margin-bottom: 0.42rem;
+}
+
+.kpi-value {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.48rem;
+  font-weight: 600;
+  line-height: 1.15;
+  margin-bottom: 0.42rem;
+}
+
+.kpi-delta {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.12rem 0.46rem;
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.delta-mint { color: var(--accent-positive); background: color-mix(in srgb, var(--accent-positive) 10%, transparent); }
+.delta-coral { color: var(--accent-negative); background: color-mix(in srgb, var(--accent-negative) 10%, transparent); }
+.delta-amber { color: var(--accent-warning); background: color-mix(in srgb, var(--accent-warning) 12%, transparent); }
+.delta-violet { color: var(--accent-primary); background: color-mix(in srgb, var(--accent-primary) 10%, transparent); }
+
+.verdict-box,
+.insight-box,
+.glass-panel {
+  padding: 0.88rem 1rem;
+  margin: 0.45rem 0 0.85rem;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.52;
+}
+
+.verdict-box { border-left: 4px solid var(--accent-negative); }
+.insight-box { border-left: 4px solid var(--accent-primary); }
+
+.stTabs [data-baseweb="tab-list"] {
+  gap: 0.18rem;
+  padding: 0.28rem;
+  margin: 0 0 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  box-shadow: 0 4px 14px var(--shadow);
+}
+
+.stTabs [data-baseweb="tab"] {
+  height: 40px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  padding: 0 0.72rem;
+  border: 0;
+  border-radius: 9px;
+}
+
+.stTabs [aria-selected="true"] {
+  color: var(--accent-primary);
+  background: color-mix(in srgb, var(--accent-primary) 10%, var(--bg-surface));
+  border-bottom: 0;
+}
+
+div[data-testid="stDataFrame"] {
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+
+div[data-testid="stPlotlyChart"] {
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  padding: 0.45rem;
+  box-shadow: var(--shadow-soft);
+}
+
+div[data-testid="stForm"],
+div[data-testid="stAlert"],
+div[data-testid="stCodeBlock"],
+div[data-testid="stExpander"] {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] span {
+  color: var(--text-primary);
+}
+
+.stButton button {
+  border-radius: 8px;
+  font-weight: 500;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.stButton button:hover {
+  border-color: var(--accent-primary);
+}
+
+@media (max-width: 900px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(160px, 1fr)); }
+  .hero-title { font-size: 1.38rem; }
+}
+
+@media (max-width: 600px) {
+  .kpi-grid { grid-template-columns: 1fr; }
+  .block-container { padding-left: 0.75rem; padding-right: 0.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-card,
+  .stButton button {
+    transition: none !important;
+  }
+  .kpi-card:hover {
+    transform: none;
+  }
+}
