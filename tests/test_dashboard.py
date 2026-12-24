@@ -31,3 +31,14 @@ def test_theme_icon_toggle_and_filter_keys_are_defined() -> None:
         "filter_experiment",
     ):
         assert f'key="{key}"' in app
+
+
+def test_kpi_entrance_is_consumed_and_filter_summary_layout_is_defined() -> None:
+    app = Path("dashboard/app.py").read_text(encoding="utf-8")
+    css = Path("dashboard/assets/styles.css").read_text(encoding="utf-8")
+
+    assert 'st.session_state["_kpi_entrance"] = False' in app
+    assert "kpi-grid-enter" in app
+    assert ".stExpander summary > span" in css
+    assert "align-items: center" in css
+    assert 'icon=":material/tune:"' not in app

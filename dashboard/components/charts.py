@@ -7,11 +7,11 @@ import plotly.graph_objects as go
 
 BG_TRANSPARENT = "rgba(0,0,0,0)"
 
-VIOLET = "#55789F"
+VIOLET = "#7C6FB1"
 MINT = "#2C8C82"
 AMBER = "#B67F32"
 CORAL = "#C45D68"
-INDIGO = "#7A8FA8"
+INDIGO = "#718091"
 
 THEMES = {
     "light": {

@@ -31,7 +31,7 @@ def brand_header(theme: str) -> str:
 
 def kpi_card(label: str, value: str, context: str, tone: str = "neutral") -> str:
     return (
-        '<article class="command-kpi">'
+        f'<article class="command-kpi accent-{tone}">'
         f'<div class="command-kpi-label">{escape(label)}</div>'
         f'<div class="command-kpi-value">{escape(value)}</div>'
         f'<div class="command-kpi-context tone-{tone}">{escape(context)}</div>'

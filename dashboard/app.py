@@ -85,7 +85,8 @@ def render_theme_css(theme: str) -> None:
           --muted:#6C7785; --border:#DDE3E6; --border-strong:#C9D2D6;
           --mint:#2E9C8F; --mint-strong:#20766D; --mint-soft:#E7F4F1;
           --amber:#B88335; --amber-soft:#F6EEDC; --coral:#C65D68;
-          --coral-soft:#F9E8EA; --slate:#718091; --shadow:rgba(31,45,55,.10);
+          --coral-soft:#F9E8EA; --slate:#718091; --violet:#7C6FB1;
+          --violet-soft:#F0EDF8; --shadow:rgba(31,45,55,.10);
           --header-bg:#FFFFFF;
         }
         """
@@ -97,7 +98,8 @@ def render_theme_css(theme: str) -> None:
           --muted:#A9B3BF; --border:#313B48; --border-strong:#414E5C;
           --mint:#67C3B5; --mint-strong:#89D1C6; --mint-soft:#203A38;
           --amber:#D1A45D; --amber-soft:#3B3426; --coral:#DD7D86;
-          --coral-soft:#402B30; --slate:#98A5B3; --shadow:rgba(0,0,0,.34);
+          --coral-soft:#402B30; --slate:#98A5B3; --violet:#AAA0CF;
+          --violet-soft:#302D43; --shadow:rgba(0,0,0,.34);
           --header-bg:#171C25;
         }
         """
@@ -136,15 +138,29 @@ def render_navigation() -> str:
         label_visibility="collapsed",
     )
     if not active:
-        return "Executive Overview"
-    for option, (_, _, label) in zip(options, SECTIONS):
-        if option == active:
-            return label
-    return "Executive Overview"
+        active_label = "Executive Overview"
+    else:
+        active_label = "Executive Overview"
+        for option, (_, _, label) in zip(options, SECTIONS):
+            if option == active:
+                active_label = label
+                break
+
+    previous = st.session_state.setdefault("_active_dashboard_section", "")
+    st.session_state["_kpi_entrance"] = previous != active_label
+    st.session_state["_active_dashboard_section"] = active_label
+    return active_label
+
+
+def kpi_grid(kpis: list[str]) -> None:
+    entrance = " kpi-grid-enter" if st.session_state.get("_kpi_entrance", False) else ""
+    st.markdown(f'<div class="command-kpi-grid{entrance}">{"".join(kpis)}</div>', unsafe_allow_html=True)
+    if entrance:
+        st.session_state["_kpi_entrance"] = False
 
 
 def render_filters(orders_all: pd.DataFrame) -> tuple[list[str], bool, tuple[int, int], tuple[date, date], list[str], list[str]]:
-    with st.expander("Filter command center", expanded=False, icon=":material/tune:"):
+    with st.expander("Filter command center", expanded=False):
         all_cities = sorted(orders_all["city"].unique().tolist())
         cities = st.pills(
             "Cities",
@@ -239,19 +255,19 @@ def executive_overview(
     night_cm_po = night_full_cm / night_orders if night_orders else 0.0
 
     kpis = [
-        kpi_card("Delivered orders", f"{total_orders:,}", f"{len(sel_cities)} cities · W{sel_weeks[0]}–W{sel_weeks[1]}", "neutral"),
-        kpi_card("Night orders", f"{night_orders:,}", f"{night_share:.2f}% of selected volume", "amber"),
-        kpi_card("Night net revenue", _fmt_inr(night_net_rev, compact=True), f"{_fmt_inr(night_net_rev / night_orders if night_orders else 0)} / order", "neutral"),
+        kpi_card("Delivered orders", f"{total_orders:,}", f"{len(sel_cities)} cities · W{sel_weeks[0]}–W{sel_weeks[1]}", "slate"),
+        kpi_card("Night orders", f"{night_orders:,}", f"{night_share:.2f}% of selected volume", "mint"),
+        kpi_card("Night net revenue", _fmt_inr(night_net_rev, compact=True), f"{_fmt_inr(night_net_rev / night_orders if night_orders else 0)} / order", "violet"),
         kpi_card("Night contribution · loaded", _fmt_inr(night_full_cm, compact=True), f"Variable: {_fmt_inr(night_var_cm, compact=True)}", "coral" if night_full_cm < 0 else "mint"),
         kpi_card("Night CM / order", _fmt_inr(night_cm_po), "Loss after fixed costs" if night_cm_po < 0 else "Profitable", "coral" if night_cm_po < 0 else "mint"),
     ]
-    st.markdown(f'<div class="command-kpi-grid">{"".join(kpis)}</div>', unsafe_allow_html=True)
+    kpi_grid(kpis)
 
     st.markdown(
         insight_panel(
             "Night operations are losing money after fixed-cost absorption",
-            "<strong>Positive variable contribution:</strong> ₹48.71 per night order before fixed costs. "
-            "<strong>Fully loaded result:</strong> −₹6.32 lakh, or −₹21.52 per night order. "
+            '<span class="verdict-positive"><strong>Positive variable contribution:</strong> ₹48.71 per night order before fixed costs.</span> '
+            '<span class="verdict-negative"><strong>Fully loaded result:</strong> −₹6.32 lakh, or −₹21.52 per night order.</span> '
             "The gap is primarily driven by ₹20.61 lakh of fixed night-store costs and the value-destructive blanket free-delivery experiment.",
             tone="coral",
             eyebrow="Executive verdict",
@@ -458,13 +474,13 @@ def unit_economics(df: pd.DataFrame, fixed_cost_filtered: float, is_full_exp_gro
     break_even = NIGHT_STORE_COST_INR / variable_po if variable_po > 0 else float("inf")
 
     kpis = [
-        kpi_card("Net revenue / night order", f"₹{net_rev_po:,.2f}", "22% net pricing", "neutral"),
-        kpi_card("Variable cost / night order", f"₹{rider_po + pack_po:,.2f}", f"Rider ₹{rider_po:.0f} + pack ₹{pack_po:.0f}", "amber"),
+        kpi_card("Net revenue / night order", f"₹{net_rev_po:,.2f}", "22% net pricing", "violet"),
+        kpi_card("Variable cost / night order", f"₹{rider_po + pack_po:,.2f}", f"Rider ₹{rider_po:.0f} + pack ₹{pack_po:.0f}", "slate"),
         kpi_card("Variable CM / night order", f"₹{variable_po:,.2f}", "Before fixed store cost", "mint"),
         kpi_card("Fixed cost / night order", f"₹{fixed_po:,.2f}", f"{active_store_nights} store-nights", "coral"),
-        kpi_card("Break-even / store-night", f"{break_even:.1f} orders", "₹2,300 / variable CM", "neutral"),
+        kpi_card("Break-even / store-night", f"{break_even:.1f} orders", "₹2,300 / variable CM", "slate"),
     ]
-    st.markdown(f'<div class="command-kpi-grid">{"".join(kpis)}</div>', unsafe_allow_html=True)
+    kpi_grid(kpis)
 
     st.plotly_chart(
         unit_economics_waterfall(net_rev_po, rider_po, pack_po, fixed_po, fully_loaded_po, theme=theme),
@@ -501,12 +517,12 @@ def experiment_section(exp: dict, theme: str) -> None:
     metric_map = {metric["metric"]: metric for metric in exp["metrics"]}
     kpis = [
         kpi_card("Orders / user", f"{metric_map['night_orders_per_user']['free_delivery_mean']:.4f}", "+14.86% vs control · significant", "mint"),
-        kpi_card("Conversion rate", f"{metric_map['night_conversion_rate_pct']['free_delivery_mean']:.2f}%", "+0.35 pp · not significant", "amber"),
-        kpi_card("Net revenue / user", f"₹{metric_map['night_net_revenue_per_user_inr']['free_delivery_mean']:.2f}", "−7.51% vs control · significant", "coral"),
+        kpi_card("Conversion rate", f"{metric_map['night_conversion_rate_pct']['free_delivery_mean']:.2f}%", "+0.35 pp · not significant", "slate"),
+        kpi_card("Net revenue / user", f"₹{metric_map['night_net_revenue_per_user_inr']['free_delivery_mean']:.2f}", "−7.51% vs control · significant", "violet"),
         kpi_card("Variable CM / user", f"₹{metric_map['night_contribution_before_fixed_per_user_inr']['free_delivery_mean']:.2f}", "−₹12.48 · significant", "coral"),
         kpi_card("Fully loaded CM / user", f"-₹{abs(metric_map['night_contribution_after_fixed_per_user_inr']['free_delivery_mean']):.2f}", "4.55× deeper loss", "coral"),
     ]
-    st.markdown(f'<div class="command-kpi-grid">{"".join(kpis)}</div>', unsafe_allow_html=True)
+    kpi_grid(kpis)
 
     experiment_rows = []
     for metric in exp["metrics"]:
@@ -563,13 +579,13 @@ def methodology(dq: dict) -> None:
     final_counts = dq["final_counts"]
     deduplication = dq["deduplication"]
     kpis = [
-        kpi_card("Raw order rows", f"{dq['raw_orders_rows']:,}", "Source file · immutable", "neutral"),
-        kpi_card("Duplicates removed", f"{deduplication['total_duplicate_rows_removed']:,}", f"{deduplication['exact_duplicate_rows_removed']:,} exact · {deduplication['canonical_duplicate_rows_removed']:,} canonical", "amber"),
-        kpi_card("Test orders excluded", f"{dq['test_orders']['test_orders_removed']:,}", "C_TEST_QA only", "amber"),
-        kpi_card("Raw UTC rows", f"{dq['raw_source_system_counts']['legacy_pos_utc']:,}", "Converted to IST", "neutral"),
+        kpi_card("Raw order rows", f"{dq['raw_orders_rows']:,}", "Source file · immutable", "slate"),
+        kpi_card("Duplicates removed", f"{deduplication['total_duplicate_rows_removed']:,}", f"{deduplication['exact_duplicate_rows_removed']:,} exact · {deduplication['canonical_duplicate_rows_removed']:,} canonical", "slate"),
+        kpi_card("Test orders excluded", f"{dq['test_orders']['test_orders_removed']:,}", "C_TEST_QA only", "coral"),
+        kpi_card("Raw UTC rows", f"{dq['raw_source_system_counts']['legacy_pos_utc']:,}", "Converted to IST", "slate"),
         kpi_card("Delivered orders", f"{final_counts['cleaned_orders_delivered']:,}", "Exact reconciliation · pass", "mint"),
     ]
-    st.markdown(f'<div class="command-kpi-grid">{"".join(kpis)}</div>', unsafe_allow_html=True)
+    kpi_grid(kpis)
 
     reconciliation = [
         {"Stage": "Raw order input", "Rows": dq["raw_orders_rows"], "Status": "Loaded", "Notes": "238,025 app · 102,224 legacy POS UTC"},
