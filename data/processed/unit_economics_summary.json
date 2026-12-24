@@ -1,0 +1,16 @@
+{
+  "post_launch_night_orders": 29343,
+  "total_gmv": 13940154.26,
+  "total_discount": 318078.94,
+  "total_delivery_fee": 339725.0,
+  "total_net_revenue": 3336581.57,
+  "total_rider_cost": 1701894.0,
+  "total_packaging_cost": 205401.0,
+  "total_fixed_night_store_cost": 2060800.0,
+  "contribution_margin_before_fixed_cost": 1429286.57,
+  "contribution_margin_after_fixed_cost": -631513.43,
+  "cm_per_order_before_fixed": 48.71,
+  "cm_per_order_after_fixed": -21.52,
+  "city_day_night_rows": 8,
+  "hourly_rows": 22
+}

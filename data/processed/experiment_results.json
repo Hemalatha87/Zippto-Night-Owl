@@ -1,0 +1,178 @@
+{
+  "generated_at": "2026-12-24T18:14:51.470766+05:30",
+  "design": "Customer-level Intent-to-Treat (ITT), all 42,000 assigned customers including zero-order users",
+  "group_sizes": {
+    "free_delivery": 21098,
+    "control": 20902,
+    "total": 42000
+  },
+  "shared_fixed_cost_pool_inr": 2060800.0,
+  "srm_check": {
+    "expected_split": "50% / 50%",
+    "chi2_stat": 0.9147,
+    "p_value": 0.338879,
+    "passed_at_0_01": true
+  },
+  "city_balance_check": {
+    "chi2_stat": 2.4062,
+    "p_value": 0.492489,
+    "passed_at_0_05": true,
+    "counts_by_city": {
+      "control": {
+        "Bengaluru": 7119,
+        "Gurugram": 3798,
+        "Hyderabad": 3731,
+        "Mumbai": 6254
+      },
+      "free_delivery": {
+        "Bengaluru": 7255,
+        "Gurugram": 3729,
+        "Hyderabad": 3727,
+        "Mumbai": 6387
+      }
+    }
+  },
+  "metrics": [
+    {
+      "metric": "night_orders_per_user",
+      "free_delivery_mean": 0.746706,
+      "control_mean": 0.650129,
+      "abs_lift": 0.096577,
+      "rel_lift_pct": 14.855,
+      "rel_lift_label": "+14.86%",
+      "se_diff": 0.01511,
+      "ci_95_low": 0.06696,
+      "ci_95_high": 0.126193,
+      "t_stat": 6.3914,
+      "p_value": 1.6609750493178342e-10,
+      "significant_at_0_05": true
+    },
+    {
+      "metric": "night_conversion_rate_pct",
+      "free_delivery_mean": 21.5281,
+      "control_mean": 21.175,
+      "abs_lift": 0.3531,
+      "rel_lift_pct": 1.6675,
+      "rel_lift_label": "+0.35 pp (+1.67% rel)",
+      "ci_95_low": -0.4307,
+      "ci_95_high": 1.1369,
+      "z_stat": 0.8829,
+      "p_value": 0.3772794577213896,
+      "significant_at_0_05": false
+    },
+    {
+      "metric": "night_gmv_per_user_inr",
+      "free_delivery_mean": 355.085468,
+      "control_mean": 308.514068,
+      "abs_lift": 46.5714,
+      "rel_lift_pct": 15.0954,
+      "rel_lift_label": "+15.10%",
+      "se_diff": 7.418716,
+      "ci_95_low": 32.030561,
+      "ci_95_high": 61.112239,
+      "t_stat": 6.2776,
+      "p_value": 3.473284514697174e-10,
+      "significant_at_0_05": true
+    },
+    {
+      "metric": "night_net_revenue_per_user_inr",
+      "free_delivery_mean": 76.356933,
+      "control_mean": 82.556836,
+      "abs_lift": -6.199903,
+      "rel_lift_pct": -7.5099,
+      "rel_lift_label": "-7.51%",
+      "se_diff": 1.77011,
+      "ci_95_low": -9.669355,
+      "ci_95_high": -2.73045,
+      "t_stat": -3.5026,
+      "p_value": 0.0004613059070711499,
+      "significant_at_0_05": true
+    },
+    {
+      "metric": "night_contribution_before_fixed_per_user_inr",
+      "free_delivery_mean": 27.821053,
+      "control_mean": 40.29844,
+      "abs_lift": -12.477387,
+      "rel_lift_pct": -30.9625,
+      "rel_lift_label": "-30.96%",
+      "se_diff": 0.856143,
+      "ci_95_low": -14.155448,
+      "ci_95_high": -10.799325,
+      "t_stat": -14.574,
+      "p_value": 5.502783936402812e-48,
+      "significant_at_0_05": true
+    },
+    {
+      "metric": "night_allocated_fixed_cost_per_user_inr",
+      "free_delivery_mean": 52.397883,
+      "control_mean": 45.704214,
+      "abs_lift": 6.693669,
+      "rel_lift_pct": 14.6456,
+      "rel_lift_label": "+14.65%",
+      "se_diff": 1.131128,
+      "ci_95_low": 4.476634,
+      "ci_95_high": 8.910703,
+      "t_stat": 5.9177,
+      "p_value": 3.2904311298855844e-09,
+      "significant_at_0_05": true
+    },
+    {
+      "metric": "night_contribution_after_fixed_per_user_inr",
+      "free_delivery_mean": -24.576829,
+      "control_mean": -5.405774,
+      "abs_lift": -19.171055,
+      "rel_lift_pct": null,
+      "rel_lift_label": "4.55\u00d7 control loss (deeper loss)",
+      "se_diff": 0.67801,
+      "ci_95_low": -20.499974,
+      "ci_95_high": -17.842137,
+      "t_stat": -28.2755,
+      "p_value": 4.880992627372842e-174,
+      "significant_at_0_05": true
+    },
+    {
+      "metric": "placebo_pre_launch_night_orders_per_user",
+      "free_delivery_mean": 0.0,
+      "control_mean": 0.0,
+      "abs_lift": 0.0,
+      "rel_lift_pct": null,
+      "rel_lift_label": "N/A (all zeros)",
+      "se_diff": 0.0,
+      "ci_95_low": 0.0,
+      "ci_95_high": 0.0,
+      "t_stat": null,
+      "p_value": null,
+      "significant_at_0_05": false
+    }
+  ],
+  "order_level_by_group": [
+    {
+      "experiment_group": "free_delivery",
+      "night_orders": 15754,
+      "avg_gmv": 475.54,
+      "avg_delivery_fee": 0.0,
+      "avg_discount": 10.73,
+      "avg_net_revenue": 102.26,
+      "avg_cm_before_fixed": 37.26,
+      "avg_allocated_fixed_cost": 70.17,
+      "avg_cm_after_fixed": -32.91,
+      "total_cm_before_fixed": 586968.58,
+      "total_allocated_fixed_cost": 1105490.53,
+      "total_cm_after_fixed": -518521.94
+    },
+    {
+      "experiment_group": "control",
+      "night_orders": 13589,
+      "avg_gmv": 474.54,
+      "avg_delivery_fee": 25.0,
+      "avg_discount": 10.97,
+      "avg_net_revenue": 126.99,
+      "avg_cm_before_fixed": 61.99,
+      "avg_allocated_fixed_cost": 70.3,
+      "avg_cm_after_fixed": -8.31,
+      "total_cm_before_fixed": 842317.99,
+      "total_allocated_fixed_cost": 955309.47,
+      "total_cm_after_fixed": -112991.48
+    }
+  ]
+}

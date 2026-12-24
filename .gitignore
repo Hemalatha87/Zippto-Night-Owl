@@ -28,10 +28,14 @@ data/raw/*
 !data/raw/.gitkeep
 
 # Generated local artifacts & databases
-*.duckdb
 *.duckdb.wal
 data/processed/*
 !data/processed/.gitkeep
+!data/processed/data_quality_summary.json
+!data/processed/business_questions_results.json
+!data/processed/unit_economics_summary.json
+!data/processed/experiment_results.json
+!data/processed/zippto_night_owl.duckdb
 
 # IDE / OS noise
 .DS_Store

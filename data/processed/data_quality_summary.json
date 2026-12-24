@@ -1,0 +1,87 @@
+{
+  "generated_at": "2026-12-24T18:14:02.818115+05:30",
+  "raw_orders_rows": 340249,
+  "raw_source_system_counts": {
+    "app_ist": 238025,
+    "legacy_pos_utc": 102224
+  },
+  "deduplication": {
+    "exact_duplicate_rows_removed": 1133,
+    "canonical_duplicate_rows_removed": 2569,
+    "total_duplicate_rows_removed": 3702,
+    "unresolved_conflict_order_ids_count": 0,
+    "unresolved_conflict_order_ids": [],
+    "difference_breakdown": {
+      "canonical_dup(city)": 1022,
+      "canonical_dup(city+created_at+source_system)": 772,
+      "canonical_dup(created_at+source_system)": 775,
+      "exact_duplicate": 1133
+    }
+  },
+  "test_orders": {
+    "test_orders_removed": 900,
+    "by_status": {
+      "CANCELLED": 30,
+      "DELIVERED": 870
+    },
+    "test_orphan_customer_ids": {
+      "C_TEST_QA": 900
+    },
+    "non_test_orphan_customer_ids": {}
+  },
+  "city_standardization": {
+    "raw_city_values_modified": 102359,
+    "canonical_cities": [
+      "Bengaluru",
+      "Gurugram",
+      "Hyderabad",
+      "Mumbai"
+    ]
+  },
+  "final_counts": {
+    "cleaned_orders_delivered": 316981,
+    "cleaned_refunds": 10005,
+    "cleaned_cancelled_orders": 8661,
+    "week17_outside_window_rows": 36,
+    "cleaning_log_rows": 4602,
+    "customers": 42000,
+    "stores": 28,
+    "riders": 240,
+    "experiment_assignment": 42000
+  },
+  "reconciliation": {
+    "expected_raw_rows": 340249,
+    "accounted_rows": 340249,
+    "is_exact_match": true
+  },
+  "refund_summary": {
+    "unique_refund_rows": 10005,
+    "unique_base_order_ids": 10005,
+    "full_refund_count": 66,
+    "partial_refund_count": 9939,
+    "orphan_refund_count": 0
+  },
+  "date_ranges_ist": {
+    "delivered_orders_min": "2026-08-03T06:00:31+05:30",
+    "delivered_orders_max": "2026-11-22T23:59:33+05:30",
+    "refunds_min": "2026-08-03T13:11:41+05:30",
+    "refunds_max": "2026-11-23T05:03:47+05:30"
+  },
+  "post_launch_delivered_summary": {
+    "total": 173726,
+    "night": 29343,
+    "day": 144383
+  },
+  "discount_gt_gmv_in_cleaned_orders": 0,
+  "raw_file_checksums_sha256": {
+    "cost_rider_by_hour.csv": "d3c3245bddca4fbf20d52ff1928dc20d94cf619629d5b26d0cdee854d08a3b80",
+    "cost_sheet.json": "6c30ee64d60f1edc648f78aa075e7b60c417da7f8e9d430b85e14078a3ffc9c3",
+    "customers.csv": "0a23b77c754c860b84f6fd2f014997a4b002f4bd6d4f5e0891eed5abdd3d4cbc",
+    "experiment_assignment.csv": "72cbae046ed0fb93437b8e310a28ac46a9b657123373cac92fcd49a7deaa0089",
+    "orders.csv": "2185e8f57e25072531948ed62135f7c37ade5d5b78919a742b0dc540490d0a62",
+    "questions.md": "a7290dc47674eb6f34a00b54f1562e7ad9c83c1ac6d4a376e0a225dbce01d9a8",
+    "README.md": "6db4f2772d762fb8e55fce7525e4072046660888518187d700db0076d31c016d",
+    "riders.csv": "f39258b74d944ef73488a0fcc7e3db6e8c4220e733e6bd9ab6a5bbcacacce0ac",
+    "stores.csv": "9e2f65c9d8296de077b7f224201336e7ad3235731acf2949f119fd780ba83eb2"
+  }
+}
