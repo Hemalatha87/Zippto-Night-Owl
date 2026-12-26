@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T18:14:51.470766+05:30",
+  "generated_at": "2026-12-26T20:53:30.831299+05:30",
   "design": "Customer-level Intent-to-Treat (ITT), all 42,000 assigned customers including zero-order users",
   "group_sizes": {
     "free_delivery": 21098,
@@ -44,7 +44,7 @@
       "ci_95_low": 0.06696,
       "ci_95_high": 0.126193,
       "t_stat": 6.3914,
-      "p_value": 1.6609750493178342e-10,
+      "p_value": 1.6609750493178335e-10,
       "significant_at_0_05": true
     },
     {
@@ -71,7 +71,7 @@
       "ci_95_low": 32.030561,
       "ci_95_high": 61.112239,
       "t_stat": 6.2776,
-      "p_value": 3.473284514697174e-10,
+      "p_value": 3.4732845146969776e-10,
       "significant_at_0_05": true
     },
     {
@@ -85,7 +85,7 @@
       "ci_95_low": -9.669355,
       "ci_95_high": -2.73045,
       "t_stat": -3.5026,
-      "p_value": 0.0004613059070711499,
+      "p_value": 0.0004613059070711643,
       "significant_at_0_05": true
     },
     {
@@ -99,7 +99,7 @@
       "ci_95_low": -14.155448,
       "ci_95_high": -10.799325,
       "t_stat": -14.574,
-      "p_value": 5.502783936402812e-48,
+      "p_value": 5.502783936402204e-48,
       "significant_at_0_05": true
     },
     {
@@ -127,7 +127,7 @@
       "ci_95_low": -20.499974,
       "ci_95_high": -17.842137,
       "t_stat": -28.2755,
-      "p_value": 4.880992627372842e-174,
+      "p_value": 4.880992627371461e-174,
       "significant_at_0_05": true
     },
     {
@@ -174,5 +174,657 @@
       "total_allocated_fixed_cost": 955309.47,
       "total_cm_after_fixed": -112991.48
     }
-  ]
+  ],
+  "weekly_novelty": {
+    "methodology": {
+      "denominator": "All assigned users by experiment group in each week",
+      "unit": "Customer-week",
+      "post_launch_start": "2026-09-28",
+      "post_launch_end": "2026-11-22",
+      "weeks": "9-16",
+      "partial_week": "No; each week in the data covers a complete Sunday-Saturday window",
+      "conversion": "At least one night order during the week",
+      "aov": "Night-order GMV divided by night-order count within the week",
+      "contribution": "Net revenue minus rider cost minus packaging cost, with fully loaded view also retained",
+      "statistical_methods": "Welch t-tests and 95% CIs for customer- and order-level continuous metrics; unpooled two-proportion z-test for conversion"
+    },
+    "sql_cross_check": {
+      "passed": true,
+      "max_absolute_difference": 4.806e-05
+    },
+    "weeks": [
+      {
+        "week_number": 9,
+        "start_date": "2026-09-28",
+        "end_date": "2026-10-04",
+        "partial_week": false,
+        "assigned_users": {
+          "free_delivery": 21098,
+          "control": 20902,
+          "total": 42000
+        },
+        "converted_users": {
+          "free_delivery": 1809,
+          "control": 1382
+        },
+        "night_orders": {
+          "total": 3191,
+          "free_delivery": 2287,
+          "control": 1659
+        },
+        "night_orders_per_assigned_user": {
+          "free_delivery": 0.108399,
+          "control": 0.07937,
+          "difference": 0.029029,
+          "lift_pct": 36.5735,
+          "ci_95": [
+            0.022236,
+            0.035821
+          ],
+          "p_value": 5.607615646672936e-17,
+          "significant_at_0_05": true
+        },
+        "night_conversion_rate_pct": {
+          "free_delivery": 8.5743,
+          "control": 6.6118,
+          "difference_pp": 1.9625,
+          "lift_pct": 29.6812,
+          "ci_95": [
+            1.4563,
+            2.4686
+          ],
+          "p_value": 3.219646771412954e-14,
+          "significant_at_0_05": true
+        },
+        "average_order_value_gmv": {
+          "free_delivery": 472.900437,
+          "control": 463.487981,
+          "difference": 9.412456,
+          "lift_pct": 2.0308,
+          "ci_95": [
+            -4.73546,
+            23.560373
+          ],
+          "p_value": 0.19218837817228143,
+          "significant_at_0_05": false
+        },
+        "night_cm_before_fixed_per_assigned_user": {
+          "free_delivery": 3.970143,
+          "control": 4.737849,
+          "difference": -0.767706,
+          "lift_pct": -16.2037,
+          "ci_95": [
+            -1.203674,
+            -0.331737
+          ],
+          "p_value": 0.000558155966074141,
+          "significant_at_0_05": true
+        },
+        "night_cm_after_fixed_per_assigned_user": {
+          "free_delivery": -3.158225,
+          "control": -0.391119,
+          "difference": -2.767105,
+          "ci_95": [
+            -3.142312,
+            -2.391899
+          ],
+          "p_value": 3.1247124057576615e-47,
+          "significant_at_0_05": true
+        }
+      },
+      {
+        "week_number": 10,
+        "start_date": "2026-10-05",
+        "end_date": "2026-10-11",
+        "partial_week": false,
+        "assigned_users": {
+          "free_delivery": 21098,
+          "control": 20902,
+          "total": 42000
+        },
+        "converted_users": {
+          "free_delivery": 1718,
+          "control": 1410
+        },
+        "night_orders": {
+          "total": 3128,
+          "free_delivery": 2117,
+          "control": 1649
+        },
+        "night_orders_per_assigned_user": {
+          "free_delivery": 0.100341,
+          "control": 0.078892,
+          "difference": 0.021449,
+          "lift_pct": 27.1882,
+          "ci_95": [
+            0.014909,
+            0.02799
+          ],
+          "p_value": 1.307087471580762e-10,
+          "significant_at_0_05": true
+        },
+        "night_conversion_rate_pct": {
+          "free_delivery": 8.143,
+          "control": 6.7458,
+          "difference_pp": 1.3972,
+          "lift_pct": 20.712,
+          "ci_95": [
+            0.8954,
+            1.899
+          ],
+          "p_value": 4.9505670007832236e-08,
+          "significant_at_0_05": true
+        },
+        "average_order_value_gmv": {
+          "free_delivery": 479.877553,
+          "control": 481.887162,
+          "difference": -2.009609,
+          "lift_pct": -0.417,
+          "ci_95": [
+            -16.699309,
+            12.680091
+          ],
+          "p_value": 0.7885432342766278,
+          "significant_at_0_05": false
+        },
+        "night_cm_before_fixed_per_assigned_user": {
+          "free_delivery": 3.835649,
+          "control": 5.012359,
+          "difference": -1.17671,
+          "lift_pct": -23.4762,
+          "ci_95": [
+            -1.613827,
+            -0.739594
+          ],
+          "p_value": 1.324489929819981e-07,
+          "significant_at_0_05": true
+        },
+        "night_cm_after_fixed_per_assigned_user": {
+          "free_delivery": -3.020996,
+          "control": -0.39088,
+          "difference": -2.630117,
+          "ci_95": [
+            -2.98982,
+            -2.270414
+          ],
+          "p_value": 1.8224709113508487e-46,
+          "significant_at_0_05": true
+        }
+      },
+      {
+        "week_number": 11,
+        "start_date": "2026-10-12",
+        "end_date": "2026-10-18",
+        "partial_week": false,
+        "assigned_users": {
+          "free_delivery": 21098,
+          "control": 20902,
+          "total": 42000
+        },
+        "converted_users": {
+          "free_delivery": 1618,
+          "control": 1481
+        },
+        "night_orders": {
+          "total": 3099,
+          "free_delivery": 2012,
+          "control": 1779
+        },
+        "night_orders_per_assigned_user": {
+          "free_delivery": 0.095364,
+          "control": 0.085111,
+          "difference": 0.010253,
+          "lift_pct": 12.0466,
+          "ci_95": [
+            0.003652,
+            0.016854
+          ],
+          "p_value": 0.002333477508851661,
+          "significant_at_0_05": true
+        },
+        "night_conversion_rate_pct": {
+          "free_delivery": 7.669,
+          "control": 7.0854,
+          "difference_pp": 0.5835,
+          "lift_pct": 8.2356,
+          "ci_95": [
+            0.0836,
+            1.0834
+          ],
+          "p_value": 0.022182662264819353,
+          "significant_at_0_05": true
+        },
+        "average_order_value_gmv": {
+          "free_delivery": 472.808275,
+          "control": 475.051456,
+          "difference": -2.243181,
+          "lift_pct": -0.4722,
+          "ci_95": [
+            -16.387862,
+            11.901501
+          ],
+          "p_value": 0.7558723595335707,
+          "significant_at_0_05": false
+        },
+        "night_cm_before_fixed_per_assigned_user": {
+          "free_delivery": 3.50683,
+          "control": 5.26236,
+          "difference": -1.75553,
+          "lift_pct": -33.3601,
+          "ci_95": [
+            -2.18601,
+            -1.325051
+          ],
+          "p_value": 1.3507023071122875e-15,
+          "significant_at_0_05": true
+        },
+        "night_cm_after_fixed_per_assigned_user": {
+          "free_delivery": -2.985455,
+          "control": -0.508655,
+          "difference": -2.4768,
+          "ci_95": [
+            -2.833587,
+            -2.120013
+          ],
+          "p_value": 4.553677217248972e-42,
+          "significant_at_0_05": true
+        }
+      },
+      {
+        "week_number": 12,
+        "start_date": "2026-10-19",
+        "end_date": "2026-10-25",
+        "partial_week": false,
+        "assigned_users": {
+          "free_delivery": 21098,
+          "control": 20902,
+          "total": 42000
+        },
+        "converted_users": {
+          "free_delivery": 1579,
+          "control": 1410
+        },
+        "night_orders": {
+          "total": 2989,
+          "free_delivery": 1908,
+          "control": 1652
+        },
+        "night_orders_per_assigned_user": {
+          "free_delivery": 0.090435,
+          "control": 0.079035,
+          "difference": 0.0114,
+          "lift_pct": 14.4234,
+          "ci_95": [
+            0.005114,
+            0.017685
+          ],
+          "p_value": 0.00037884475040407734,
+          "significant_at_0_05": true
+        },
+        "night_conversion_rate_pct": {
+          "free_delivery": 7.4841,
+          "control": 6.7458,
+          "difference_pp": 0.7384,
+          "lift_pct": 10.9455,
+          "ci_95": [
+            0.2467,
+            1.23
+          ],
+          "p_value": 0.00325346519945513,
+          "significant_at_0_05": true
+        },
+        "average_order_value_gmv": {
+          "free_delivery": 475.264675,
+          "control": 472.083087,
+          "difference": 3.181588,
+          "lift_pct": 0.6739,
+          "ci_95": [
+            -11.476762,
+            17.839937
+          ],
+          "p_value": 0.6704572021509847,
+          "significant_at_0_05": false
+        },
+        "night_cm_before_fixed_per_assigned_user": {
+          "free_delivery": 3.368117,
+          "control": 4.86708,
+          "difference": -1.498963,
+          "lift_pct": -30.798,
+          "ci_95": [
+            -1.916202,
+            -1.081723
+          ],
+          "p_value": 1.93176733461064e-12,
+          "significant_at_0_05": true
+        },
+        "night_cm_after_fixed_per_assigned_user": {
+          "free_delivery": -3.115693,
+          "control": -0.912491,
+          "difference": -2.203202,
+          "ci_95": [
+            -2.566282,
+            -1.840122
+          ],
+          "p_value": 1.4534118352871884e-32,
+          "significant_at_0_05": true
+        }
+      },
+      {
+        "week_number": 13,
+        "start_date": "2026-10-26",
+        "end_date": "2026-11-01",
+        "partial_week": false,
+        "assigned_users": {
+          "free_delivery": 21098,
+          "control": 20902,
+          "total": 42000
+        },
+        "converted_users": {
+          "free_delivery": 1543,
+          "control": 1418
+        },
+        "night_orders": {
+          "total": 2961,
+          "free_delivery": 1863,
+          "control": 1675
+        },
+        "night_orders_per_assigned_user": {
+          "free_delivery": 0.088302,
+          "control": 0.080136,
+          "difference": 0.008166,
+          "lift_pct": 10.1906,
+          "ci_95": [
+            0.001853,
+            0.014479
+          ],
+          "p_value": 0.011232530703895932,
+          "significant_at_0_05": true
+        },
+        "night_conversion_rate_pct": {
+          "free_delivery": 7.3135,
+          "control": 6.784,
+          "difference_pp": 0.5294,
+          "lift_pct": 7.8043,
+          "ci_95": [
+            0.0399,
+            1.019
+          ],
+          "p_value": 0.034063937905699726,
+          "significant_at_0_05": true
+        },
+        "average_order_value_gmv": {
+          "free_delivery": 476.59306,
+          "control": 474.593785,
+          "difference": 1.999275,
+          "lift_pct": 0.4213,
+          "ci_95": [
+            -13.205031,
+            17.20358
+          ],
+          "p_value": 0.7965670181309763,
+          "significant_at_0_05": false
+        },
+        "night_cm_before_fixed_per_assigned_user": {
+          "free_delivery": 3.313681,
+          "control": 4.964057,
+          "difference": -1.650376,
+          "lift_pct": -33.2465,
+          "ci_95": [
+            -2.076422,
+            -1.22433
+          ],
+          "p_value": 3.204064940478545e-14,
+          "significant_at_0_05": true
+        },
+        "night_cm_after_fixed_per_assigned_user": {
+          "free_delivery": -3.153324,
+          "control": -0.832477,
+          "difference": -2.320847,
+          "ci_95": [
+            -2.692502,
+            -1.949193
+          ],
+          "p_value": 2.206050540037217e-34,
+          "significant_at_0_05": true
+        }
+      },
+      {
+        "week_number": 14,
+        "start_date": "2026-11-02",
+        "end_date": "2026-11-08",
+        "partial_week": false,
+        "assigned_users": {
+          "free_delivery": 21098,
+          "control": 20902,
+          "total": 42000
+        },
+        "converted_users": {
+          "free_delivery": 1591,
+          "control": 1440
+        },
+        "night_orders": {
+          "total": 3031,
+          "free_delivery": 1934,
+          "control": 1703
+        },
+        "night_orders_per_assigned_user": {
+          "free_delivery": 0.091667,
+          "control": 0.081475,
+          "difference": 0.010192,
+          "lift_pct": 12.5093,
+          "ci_95": [
+            0.003811,
+            0.016573
+          ],
+          "p_value": 0.0017452125101610934,
+          "significant_at_0_05": true
+        },
+        "night_conversion_rate_pct": {
+          "free_delivery": 7.541,
+          "control": 6.8893,
+          "difference_pp": 0.6517,
+          "lift_pct": 9.4597,
+          "ci_95": [
+            0.1569,
+            1.1465
+          ],
+          "p_value": 0.009859856068758832,
+          "significant_at_0_05": true
+        },
+        "average_order_value_gmv": {
+          "free_delivery": 478.637937,
+          "control": 476.860699,
+          "difference": 1.777238,
+          "lift_pct": 0.3727,
+          "ci_95": [
+            -13.122787,
+            16.677263
+          ],
+          "p_value": 0.8151074633999832,
+          "significant_at_0_05": false
+        },
+        "night_cm_before_fixed_per_assigned_user": {
+          "free_delivery": 3.470273,
+          "control": 5.097161,
+          "difference": -1.626888,
+          "lift_pct": -31.9175,
+          "ci_95": [
+            -2.057802,
+            -1.195973
+          ],
+          "p_value": 1.3895711541037664e-13,
+          "significant_at_0_05": true
+        },
+        "night_cm_after_fixed_per_assigned_user": {
+          "free_delivery": -2.997855,
+          "control": -0.698239,
+          "difference": -2.299616,
+          "ci_95": [
+            -2.662758,
+            -1.936473
+          ],
+          "p_value": 2.6077088758542485e-35,
+          "significant_at_0_05": true
+        }
+      },
+      {
+        "week_number": 15,
+        "start_date": "2026-11-09",
+        "end_date": "2026-11-15",
+        "partial_week": false,
+        "assigned_users": {
+          "free_delivery": 21098,
+          "control": 20902,
+          "total": 42000
+        },
+        "converted_users": {
+          "free_delivery": 1517,
+          "control": 1415
+        },
+        "night_orders": {
+          "total": 2932,
+          "free_delivery": 1856,
+          "control": 1711
+        },
+        "night_orders_per_assigned_user": {
+          "free_delivery": 0.08797,
+          "control": 0.081858,
+          "difference": 0.006112,
+          "lift_pct": 7.4668,
+          "ci_95": [
+            -0.000306,
+            0.01253
+          ],
+          "p_value": 0.06195433040707566,
+          "significant_at_0_05": false
+        },
+        "night_conversion_rate_pct": {
+          "free_delivery": 7.1903,
+          "control": 6.7697,
+          "difference_pp": 0.4206,
+          "lift_pct": 6.2125,
+          "ci_95": [
+            -0.0668,
+            0.9079
+          ],
+          "p_value": 0.09080769731091998,
+          "significant_at_0_05": false
+        },
+        "average_order_value_gmv": {
+          "free_delivery": 472.202457,
+          "control": 473.593185,
+          "difference": -1.390728,
+          "lift_pct": -0.2937,
+          "ci_95": [
+            -16.141235,
+            13.359778
+          ],
+          "p_value": 0.8533528062569546,
+          "significant_at_0_05": false
+        },
+        "night_cm_before_fixed_per_assigned_user": {
+          "free_delivery": 3.217638,
+          "control": 5.049021,
+          "difference": -1.831383,
+          "lift_pct": -36.272,
+          "ci_95": [
+            -2.254677,
+            -1.408089
+          ],
+          "p_value": 2.3283992953510355e-17,
+          "significant_at_0_05": true
+        },
+        "night_cm_after_fixed_per_assigned_user": {
+          "free_delivery": -3.140072,
+          "control": -0.857831,
+          "difference": -2.282241,
+          "ci_95": [
+            -2.642687,
+            -1.921795
+          ],
+          "p_value": 2.6687800438299565e-35,
+          "significant_at_0_05": true
+        }
+      },
+      {
+        "week_number": 16,
+        "start_date": "2026-11-16",
+        "end_date": "2026-11-22",
+        "partial_week": false,
+        "assigned_users": {
+          "free_delivery": 21098,
+          "control": 20902,
+          "total": 42000
+        },
+        "converted_users": {
+          "free_delivery": 1461,
+          "control": 1498
+        },
+        "night_orders": {
+          "total": 2959,
+          "free_delivery": 1777,
+          "control": 1761
+        },
+        "night_orders_per_assigned_user": {
+          "free_delivery": 0.084226,
+          "control": 0.08425,
+          "difference": -2.4e-05,
+          "lift_pct": -0.0289,
+          "ci_95": [
+            -0.006317,
+            0.006268
+          ],
+          "p_value": 0.9939562896733345,
+          "significant_at_0_05": false
+        },
+        "night_conversion_rate_pct": {
+          "free_delivery": 6.9248,
+          "control": 7.1668,
+          "difference_pp": -0.242,
+          "lift_pct": -3.376,
+          "ci_95": [
+            -0.7315,
+            0.2476
+          ],
+          "p_value": 0.3326448829435307,
+          "significant_at_0_05": false
+        },
+        "average_order_value_gmv": {
+          "free_delivery": 476.132515,
+          "control": 478.505656,
+          "difference": -2.373141,
+          "lift_pct": -0.4959,
+          "ci_95": [
+            -17.355291,
+            12.609011
+          ],
+          "p_value": 0.756153012722058,
+          "significant_at_0_05": false
+        },
+        "night_cm_before_fixed_per_assigned_user": {
+          "free_delivery": 3.138722,
+          "control": 5.308553,
+          "difference": -2.169831,
+          "lift_pct": -40.8742,
+          "ci_95": [
+            -2.594915,
+            -1.744747
+          ],
+          "p_value": 1.5473671821042444e-23,
+          "significant_at_0_05": true
+        },
+        "night_cm_after_fixed_per_assigned_user": {
+          "free_delivery": -3.005209,
+          "control": -0.814082,
+          "difference": -2.191127,
+          "ci_95": [
+            -2.563084,
+            -1.81917
+          ],
+          "p_value": 8.632596373498435e-31,
+          "significant_at_0_05": true
+        }
+      }
+    ]
+  }
 }

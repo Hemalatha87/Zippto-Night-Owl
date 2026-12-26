@@ -42,3 +42,24 @@ def test_kpi_entrance_is_consumed_and_filter_summary_layout_is_defined() -> None
     assert ".stExpander summary > span" in css
     assert "align-items: center" in css
     assert 'icon=":material/tune:"' not in app
+
+
+def test_weekly_novelty_chart_key_is_defined() -> None:
+    app = Path("dashboard/app.py").read_text(encoding="utf-8")
+
+    assert 'key="experiment_weekly_novelty_v2"' in app
+    assert "Weekly novelty · night orders per assigned user" in app
+
+
+def test_executive_overview_has_exact_six_mandatory_kpis() -> None:
+    app = Path("dashboard/app.py").read_text(encoding="utf-8")
+
+    for label in (
+        "Total delivered orders",
+        "GMV",
+        "Average Order Value",
+        "Contribution Margin / Order",
+        "Customer Repeat Rate",
+        "On-time Delivery",
+    ):
+        assert f'"{label}"' in app

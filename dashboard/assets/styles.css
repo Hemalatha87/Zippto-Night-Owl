@@ -329,7 +329,7 @@ div[data-testid="stPills"] [data-baseweb="tag"] {
 
 .command-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.75rem;
   margin-bottom: 1rem;
 }
@@ -388,6 +388,7 @@ div[data-testid="stPills"] [data-baseweb="tag"] {
 .kpi-grid-enter .command-kpi:nth-child(3) { animation-delay: 70ms; }
 .kpi-grid-enter .command-kpi:nth-child(4) { animation-delay: 105ms; }
 .kpi-grid-enter .command-kpi:nth-child(5) { animation-delay: 140ms; }
+.kpi-grid-enter .command-kpi:nth-child(6) { animation-delay: 175ms; }
 
 @keyframes kpi-enter {
   from { opacity: 0; transform: translateY(6px); }

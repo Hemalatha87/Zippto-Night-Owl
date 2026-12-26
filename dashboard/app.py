@@ -23,6 +23,7 @@ from components.charts import (
 )
 from components.data_loader import (
     NIGHT_STORE_COST_INR,
+    calculate_executive_kpis,
     compute_fixed_cost_for_filter,
     filter_orders,
     load_json_artifacts,
@@ -253,13 +254,19 @@ def executive_overview(
     night_fixed_alloc = fixed_cost_filtered if is_full_exp_group else float(night_df["allocated_night_store_cost"].sum())
     night_full_cm = night_var_cm - night_fixed_alloc
     night_cm_po = night_full_cm / night_orders if night_orders else 0.0
+    executive_kpis = calculate_executive_kpis(
+        df,
+        fixed_cost_filtered,
+        is_full_exp_group,
+    )
 
     kpis = [
-        kpi_card("Delivered orders", f"{total_orders:,}", f"{len(sel_cities)} cities · W{sel_weeks[0]}–W{sel_weeks[1]}", "slate"),
-        kpi_card("Night orders", f"{night_orders:,}", f"{night_share:.2f}% of selected volume", "mint"),
-        kpi_card("Night net revenue", _fmt_inr(night_net_rev, compact=True), f"{_fmt_inr(night_net_rev / night_orders if night_orders else 0)} / order", "violet"),
-        kpi_card("Night contribution · loaded", _fmt_inr(night_full_cm, compact=True), f"Variable: {_fmt_inr(night_var_cm, compact=True)}", "coral" if night_full_cm < 0 else "mint"),
-        kpi_card("Night CM / order", _fmt_inr(night_cm_po), "Loss after fixed costs" if night_cm_po < 0 else "Profitable", "coral" if night_cm_po < 0 else "mint"),
+        kpi_card("Total delivered orders", f"{executive_kpis['delivered_orders']:,}", f"{len(sel_cities)} cities · W{sel_weeks[0]}–W{sel_weeks[1]}", "slate"),
+        kpi_card("GMV", _fmt_inr(executive_kpis["gmv"], compact=True), "Gross merchandise value", "violet"),
+        kpi_card("Average Order Value", f"₹{executive_kpis['aov']:,.2f}", "GMV / delivered order", "mint"),
+        kpi_card("Contribution Margin / Order", f"₹{executive_kpis['cm_per_order']:,.2f}", "Loaded contribution", "coral" if executive_kpis["cm_per_order"] < 0 else "mint"),
+        kpi_card("Customer Repeat Rate", f"{executive_kpis['repeat_rate']:.2f}%", "Customers with ≥2 orders", "mint"),
+        kpi_card("On-time Delivery", f"{executive_kpis['on_time_pct']:.2f}%", "Delivered within promised minutes", "slate"),
     ]
     kpi_grid(kpis)
 
@@ -540,6 +547,48 @@ def experiment_section(exp: dict, theme: str) -> None:
             "Significant": "Yes" if metric["significant_at_0_05"] else "No",
         })
     st.dataframe(pd.DataFrame(experiment_rows), use_container_width=True, hide_index=True)
+
+    weekly_novelty = exp.get("weekly_novelty", {})
+    weekly_rows = weekly_novelty.get("weeks", [])
+    if weekly_rows:
+        week_numbers = [row["week_number"] for row in weekly_rows]
+        treatment_orders = [
+            row["night_orders_per_assigned_user"]["free_delivery"] for row in weekly_rows
+        ]
+        control_orders = [
+            row["night_orders_per_assigned_user"]["control"] for row in weekly_rows
+        ]
+        weekly_fig = go.Figure()
+        weekly_fig.add_scatter(
+            x=week_numbers,
+            y=treatment_orders,
+            name="Free delivery",
+            mode="lines+markers",
+            line=dict(color=MINT, width=2.6),
+            marker=dict(size=7),
+            hovertemplate="Week %{x}<br>Orders/User: %{y:.4f}<extra></extra>",
+        )
+        weekly_fig.add_scatter(
+            x=week_numbers,
+            y=control_orders,
+            name="Control",
+            mode="lines+markers",
+            line=dict(color=INDIGO, width=2.6),
+            marker=dict(size=7),
+            hovertemplate="Week %{x}<br>Orders/User: %{y:.4f}<extra></extra>",
+        )
+        weekly_fig.update_xaxes(title_text="Week Number", dtick=1)
+        weekly_fig.update_yaxes(title_text="Night orders per assigned user")
+        st.plotly_chart(
+            apply_night_theme(
+                weekly_fig,
+                "Weekly novelty · night orders per assigned user",
+                height=330,
+                theme=theme,
+            ),
+            use_container_width=True,
+            key="experiment_weekly_novelty_v2",
+        )
 
     left, right = st.columns([1.15, 0.85], gap="medium")
     with left:

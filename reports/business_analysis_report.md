@@ -1,6 +1,6 @@
 # Business Analysis Report — Zippto Night Owl (Phase 3)
 
-> **Generated:** `2026-12-22T10:35:07.959530+05:30`  
+> **Generated:** `2026-12-26T20:53:23.780171+05:30`
 > **Database:** `data/processed/zippto_night_owl.duckdb`  
 > **SQL Source:** `sql/business_questions.sql`  
 > **Definitions (`data/raw/questions.md`):** Night = `00:00–04:00 IST`; Since launch = `>= 2026-09-28 00:00 IST`; Cleaned delivered orders only; Refunds linked via `base_order_id`.

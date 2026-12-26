@@ -137,6 +137,52 @@ def compute_fixed_cost_for_filter(
     return store_nights * NIGHT_STORE_COST_INR, store_nights
 
 
+def calculate_executive_kpis(
+    df: pd.DataFrame,
+    fixed_cost_filtered: float,
+    is_full_exp_group: bool,
+) -> dict[str, float]:
+    """Calculate the six executive overview KPIs from the already-filtered order frame."""
+    total_orders = len(df)
+    if total_orders == 0:
+        return {
+            "delivered_orders": 0,
+            "gmv": 0.0,
+            "aov": 0.0,
+            "cm_per_order": 0.0,
+            "repeat_rate": 0.0,
+            "on_time_pct": 0.0,
+        }
+
+    night_df = df[df["is_night"]]
+    day_df = df[~df["is_night"]]
+    night_fixed = (
+        fixed_cost_filtered
+        if is_full_exp_group
+        else float(night_df["allocated_night_store_cost"].sum())
+    )
+    night_variable_cm = float(night_df["variable_contribution"].sum())
+    day_variable_cm = float(day_df["variable_contribution"].sum())
+    total_cm = night_variable_cm - night_fixed + day_variable_cm
+
+    customer_order_counts = df.groupby("customer_id").size()
+    repeat_customers = int(customer_order_counts.ge(2).sum())
+    customers_with_orders = int(customer_order_counts.ge(1).sum())
+
+    return {
+        "delivered_orders": total_orders,
+        "gmv": float(df["gmv"].sum()),
+        "aov": float(df["gmv"].mean()),
+        "cm_per_order": total_cm / total_orders,
+        "repeat_rate": (
+            100.0 * repeat_customers / customers_with_orders
+            if customers_with_orders
+            else 0.0
+        ),
+        "on_time_pct": 100.0 * float(df["is_on_time"].mean()),
+    }
+
+
 def kpi_card_html(label: str, value: str, delta: str = "", tone: str = "violet") -> str:
     """Render a restrained KPI card."""
     badge = f'<span class="kpi-delta delta-{tone}">{delta}</span>' if delta else ""

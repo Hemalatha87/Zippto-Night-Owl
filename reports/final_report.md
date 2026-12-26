@@ -128,3 +128,12 @@ Post-launch night orders (`29,343`, all fulfilled by the `16` night-enabled stor
 - Cost sheets reflect fixed average hourly rider and nightly store costs rather than real-time marginal dispatch payouts.
 
 **Conclusion:** Late-night delivery **is currently unprofitable** at current store density and fee waivers, **but structurally viable**. With variable contribution positive at **`+₹48.71/order`**, ending blanket free delivery and right-sizing store footprints in Hyderabad and Gurugram can turn Zippto Night Owl contribution-positive without sacrificing its strong `80.31%` on-time performance or `85.72%` repeat customer rate.
+
+---
+
+## 11. AI Judgment & Validation Disclosure
+
+- **AI assistance in this submission audit:** AI assisted with repository inspection, code and report consistency checks, test execution, pipeline regeneration, and documentation drafting.
+- **Independently validated:** The full pipeline was rerun from the project environment; all 12 SQL outputs were reconciled to processed data; experiment customer-week calculations were cross-checked against DuckDB SQL; and the final test suite was rerun as an independent automated validation.
+- **Where human judgment was necessary:** Human business judgment is required to approve operational changes such as closing/consolidating stores, reintroducing delivery fees, setting minimum-basket thresholds, and determining whether to accept causal and time-window limitations.
+- **Repository provenance limit:** This report records only assistance used for the current submission audit. It does not claim or infer prior AI usage by authors, because prior-session provenance is not available in the repository.

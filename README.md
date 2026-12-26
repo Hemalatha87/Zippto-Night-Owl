@@ -2,7 +2,24 @@
 
 An end-to-end Data Analytics project investigating late-night order unit economics and the free-delivery experiment.
 
+## Live Dashboard
+
+[Open the live Streamlit dashboard](https://zippto-night-owl-kuufg7ktntg6fsuk6bzst6.streamlit.app/)
+
 > **Project Status:** Phase 1–4 complete. Raw files are preserved unchanged; cleaned and Phase 3 verified outputs are available in `data/processed/`; the Streamlit dashboard is implemented in `dashboard/app.py`.
+
+## Project Overview
+
+This project audits 340,249 raw order records for Zippto's 16-week Night Owl period, evaluates post-launch late-night profitability, and estimates the impact of a randomized free-delivery experiment. The analysis uses Python, DuckDB SQL, Pandas, SciPy, and a Streamlit dashboard.
+
+**Key findings**
+
+- Late-night operations generated a fully loaded contribution margin of **−₹631,513.43** (−₹21.52 per night order) in the 8 post-launch weeks.
+- Night operation has positive variable contribution of **+₹48.71 per order** before fixed store costs; the loss is mainly under-absorbed night-store fixed cost.
+- The free-delivery treatment increased night orders per assigned user and GMV, but significantly reduced net revenue and variable contribution per assigned user.
+- Hyderabad and Gurugram are the weakest city economics and should be prioritized for store consolidation or density improvements.
+
+See [the final report](reports/final_report.md), [CFO memo](reports/cfo_memo.md), [experiment report](reports/experiment_report.md), and [business analysis report](reports/business_analysis_report.md) for details.
 
 ---
 
@@ -79,10 +96,25 @@ Zippto-Night-Owl/
    ```powershell
    .venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
-3. Run the dashboard:
+3. Run the complete data pipeline:
+   ```powershell
+   .venv\Scripts\python.exe -m src.data_cleaning
+   .venv\Scripts\python.exe -m src.analysis
+   .venv\Scripts\python.exe -m src.experiment
+   .venv\Scripts\python.exe -m src.validation
+   ```
+4. Run the dashboard:
    ```powershell
    .venv\Scripts\python.exe -m streamlit run dashboard/app.py
    ```
+5. Run the test suite:
+   ```powershell
+   .venv\Scripts\python.exe -m pytest -q
+   ```
+
+## Dashboard Instructions
+
+Use the city, week, date, order-window, and experiment filters in the sidebar. The dashboard includes executive KPIs, night-versus-day economics, city/store contribution views, hourly and weekly trends, experiment ITT results, and filtered empty-state handling. Preserve the link above for the deployed dashboard.
 
 ---
 

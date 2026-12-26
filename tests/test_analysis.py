@@ -135,6 +135,96 @@ class TestPhase2CleaningAndValidation(unittest.TestCase):
 
 
 class TestPhase3AnalysisAndExperiment(unittest.TestCase):
+    def test_executive_six_kpi_calculations_and_empty_frame(self) -> None:
+        import pandas as pd
+        from dashboard.components.data_loader import calculate_executive_kpis
+
+        df = pd.DataFrame(
+            [
+                {
+                    "customer_id": "C1",
+                    "is_night": True,
+                    "gmv": 100.0,
+                    "variable_contribution": 40.0,
+                    "allocated_night_store_cost": 10.0,
+                    "is_on_time": True,
+                },
+                {
+                    "customer_id": "C1",
+                    "is_night": True,
+                    "gmv": 200.0,
+                    "variable_contribution": 80.0,
+                    "allocated_night_store_cost": 10.0,
+                    "is_on_time": False,
+                },
+                {
+                    "customer_id": "C2",
+                    "is_night": False,
+                    "gmv": 300.0,
+                    "variable_contribution": 150.0,
+                    "allocated_night_store_cost": 0.0,
+                    "is_on_time": True,
+                },
+            ]
+        )
+
+        kpis = calculate_executive_kpis(df, fixed_cost_filtered=20.0, is_full_exp_group=True)
+        self.assertEqual(kpis["delivered_orders"], 3)
+        self.assertEqual(kpis["gmv"], 600.0)
+        self.assertAlmostEqual(kpis["aov"], 200.0)
+        self.assertAlmostEqual(kpis["repeat_rate"], 50.0)
+        self.assertAlmostEqual(kpis["on_time_pct"], 200.0 / 3.0)
+        self.assertAlmostEqual(kpis["cm_per_order"], (270.0 - 20.0) / 3.0)
+
+        empty = calculate_executive_kpis(
+            df.iloc[0:0],
+            fixed_cost_filtered=0.0,
+            is_full_exp_group=True,
+        )
+        self.assertEqual(empty["delivered_orders"], 0)
+        self.assertEqual(empty["gmv"], 0.0)
+        self.assertEqual(empty["aov"], 0.0)
+        self.assertEqual(empty["cm_per_order"], 0.0)
+        self.assertEqual(empty["repeat_rate"], 0.0)
+        self.assertEqual(empty["on_time_pct"], 0.0)
+
+    def test_executive_kpis_match_processed_postlaunch_population(self) -> None:
+        from dashboard.components.data_loader import (
+            calculate_executive_kpis,
+            filter_orders,
+            load_orders_enriched,
+            load_store_night_spine,
+            compute_fixed_cost_for_filter,
+        )
+        from datetime import date
+
+        df_all = load_orders_enriched()
+        cities = sorted(df_all["city"].unique().tolist())
+        df = filter_orders(
+            df_all,
+            cities,
+            (9, 16),
+            ["night", "day"],
+            ["free_delivery", "control"],
+            post_launch_only=True,
+            date_range=(date(2026, 9, 28), date(2026, 11, 22)),
+        )
+        fixed_cost, store_nights = compute_fixed_cost_for_filter(
+            load_store_night_spine(),
+            cities,
+            (9, 16),
+            ["night", "day"],
+        )
+        kpis = calculate_executive_kpis(df, fixed_cost, True)
+
+        self.assertEqual(store_nights, 896)
+        self.assertEqual(kpis["delivered_orders"], 173726)
+        self.assertAlmostEqual(kpis["gmv"], 97003805.44, places=2)
+        self.assertAlmostEqual(kpis["aov"], 558.3724108078238, places=5)
+        self.assertAlmostEqual(kpis["cm_per_order"], 77.12605096301073, places=5)
+        self.assertAlmostEqual(kpis["repeat_rate"], 84.39861628525811, places=5)
+        self.assertAlmostEqual(kpis["on_time_pct"], 68.90275491290883, places=5)
+
     def test_all_12_business_queries_saved_and_reconciled(self) -> None:
         import json
         from pathlib import Path
@@ -191,6 +281,96 @@ class TestPhase3AnalysisAndExperiment(unittest.TestCase):
         self.assertNotIn("+354.64%", exp_md)
         self.assertNotIn("354.6404", exp_md)
         self.assertIn("night_contribution_before_fixed_per_user_inr", exp_md)
+
+    def test_weekly_novelty_itt_analysis_is_complete_and_cross_checked(self) -> None:
+        import json
+        import duckdb
+        from pathlib import Path
+
+        exp = json.loads(Path("data/processed/experiment_results.json").read_text(encoding="utf-8"))
+        weekly = exp["weekly_novelty"]
+        rows = weekly["weeks"]
+
+        self.assertEqual([row["week_number"] for row in rows], list(range(9, 17)))
+        self.assertTrue(weekly["sql_cross_check"]["passed"])
+        self.assertLess(weekly["sql_cross_check"]["max_absolute_difference"], 0.0002)
+        self.assertFalse(any(row["partial_week"] for row in rows))
+
+        for row in rows:
+            self.assertEqual(row["assigned_users"]["free_delivery"], 21098)
+            self.assertEqual(row["assigned_users"]["control"], 20902)
+            self.assertEqual(row["assigned_users"]["total"], 42000)
+            self.assertLessEqual(row["converted_users"]["free_delivery"], 21098)
+            self.assertLessEqual(row["converted_users"]["control"], 20902)
+            self.assertIn("ci_95", row["night_orders_per_assigned_user"])
+            self.assertIn("p_value", row["night_orders_per_assigned_user"])
+            self.assertIn("ci_95", row["night_conversion_rate_pct"])
+            self.assertIn("p_value", row["night_conversion_rate_pct"])
+            self.assertIn("ci_95", row["average_order_value_gmv"])
+            self.assertIn("p_value", row["average_order_value_gmv"])
+            self.assertIn("ci_95", row["night_cm_before_fixed_per_assigned_user"])
+            self.assertIn("p_value", row["night_cm_before_fixed_per_assigned_user"])
+
+        experiment_sql = Path("sql/experiment.sql").read_text(encoding="utf-8")
+        self.assertIn("exp_weekly_customer_itt", experiment_sql)
+        self.assertIn("exp_weekly_aov", experiment_sql)
+
+        exp_md = Path("reports/experiment_report.md").read_text(encoding="utf-8")
+        self.assertIn("## 4. Weekly Novelty / Sustained-Effect Analysis", exp_md)
+        self.assertIn("Independent SQL/Python cross-check", exp_md)
+        self.assertIn("### Weekly Confidence Intervals and p-values", exp_md)
+
+        con = duckdb.connect("data/processed/zippto_night_owl.duckdb", read_only=True)
+        try:
+            sql_result = con.execute(
+                """
+                WITH weekly_orders AS (
+                    SELECT customer_id, week_number,
+                           COUNT(*) AS night_orders
+                    FROM order_unit_economics
+                    WHERE is_post_launch = TRUE AND is_night = TRUE
+                    GROUP BY customer_id, week_number
+                ),
+                customer_week AS (
+                    SELECT ea.customer_id, ea.experiment_group, wn.week_number,
+                           COALESCE(w.night_orders, 0) AS night_orders
+                    FROM experiment_assignment ea
+                    CROSS JOIN (SELECT * FROM generate_series(9, 16) AS t(week_number)) wn
+                    LEFT JOIN weekly_orders w
+                      ON w.customer_id = ea.customer_id
+                     AND w.week_number = wn.week_number
+                )
+                SELECT week_number, experiment_group,
+                       COUNT(*) AS assigned_users,
+                       AVG(night_orders) AS orders_per_assigned_user
+                FROM customer_week
+                GROUP BY week_number, experiment_group
+                ORDER BY week_number, experiment_group
+                """
+            ).fetchdf()
+        finally:
+            con.close()
+
+        independent_map = {
+            (int(r["week_number"]), r["experiment_group"]): (
+                int(r["assigned_users"]),
+                float(r["orders_per_assigned_user"]),
+            )
+            for _, r in sql_result.iterrows()
+        }
+        for row in rows:
+            week = row["week_number"]
+            for group, mean_key in [
+                ("free_delivery", "free_delivery"),
+                ("control", "control"),
+            ]:
+                assigned, independent_mean = independent_map[(week, group)]
+                self.assertEqual(assigned, row["assigned_users"][group])
+                self.assertAlmostEqual(
+                    independent_mean,
+                    row["night_orders_per_assigned_user"][mean_key],
+                    places=5,
+                )
 
 
 if __name__ == "__main__":
